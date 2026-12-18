@@ -22,4 +22,4 @@ Paper text and figures: CC BY 4.0 (`LICENSE`). Code in `scripts/`: MIT (`scripts
 
 ## Citation
 
-See `CITATION.cff`. After the Zenodo release, cite the DOI that Zenodo assigns to the release.
+Zenodo record: https://doi.org/10.5281/zenodo.25400138 (v1.0.0, deposited from the files in this repo). See `CITATION.cff`.
