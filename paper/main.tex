@@ -1,0 +1,763 @@
+\PassOptionsToPackage{dvipsnames}{xcolor}
+\documentclass[11pt]{article}
+\usepackage{arxiv}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage[ruled,vlined,algo2e]{algorithm2e}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\setlength{\emergencystretch}{1.5em}
+\raggedbottom
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\renewenvironment{proof}[1][Proof]{\par\noindent{\bfseries\upshape #1.\ }}{\hfill\rule{1.5ex}{1.5ex}\par\bigskip}
+\renewenvironment{keywords}{\par\medskip\noindent\textbf{Keywords:}\ }{\par}
+
+\renewcommand{\Pr}{\mathbb{P}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\He}{\mathrm{He}}
+\newcommand{\Var}{\mathrm{Var}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\ind}{\mathbf{1}}
+
+\title{Sample Complexity of Gaussian Location Estimation under Bounded Mean Shifts}
+\author{Brandon Yee\\ Boston University\\ \texttt{bdyee@bu.edu} \And Jacob Crainic\\ University of Florida\\ \texttt{jcrainic@ufl.edu}}
+\date{}
+\renewcommand{\shorttitle}{Gaussian Location Estimation under Bounded Mean Shifts}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+When a fraction $\alpha<\frac12$ of the observations of $N(\mu,1)$ may be displaced by shifts of any size, estimating $\mu$ to accuracy $\eps$ takes $\exp(\Theta_\alpha(1/\eps^2))$ observations, as Kotekal and Gao (2025) showed; if every shift lies in $[-r,r]$ for a fixed $r$, the cost falls to $\exp(\Theta_\alpha(\frac r\eps\ln\frac1\eps))$. For fixed $\alpha$ and $r$ we obtain this exponent to two terms: the least sample size $n^\ast(\eps)$ for error $\eps/2$ satisfies $\ln n^\ast=\frac{2r\varphi_0}{\eps}\bigl(\ln\frac1\eps+\ln\frac{8\varphi_0}{er}\bigr)+O(\eps^{-1/2})$ as $\eps\to0$, where $\varphi_0=\arcsin\frac\alpha{1-\alpha}$. When $r$ may depend on $\eps$ and $\eps$ is small, $\ln n^\ast$ is of order $\ln\frac1\eps$ for $r\le\eps$, $\frac r\eps\ln\frac e{r\eps}$ for $\eps\le r\le1/\eps$ and $1/\eps^2$ beyond, with $\alpha$-dependent constants. The saving is therefore gone at radii of order $1/\eps$: from $r=\varphi_0/(2\pi\eps)$ on, the exponent is of order $\alpha^2/\eps^2$ with absolute constants, so shifts of size $O(\alpha/\eps)$ already cost $\exp(\Omega(\alpha^2/\eps^2))$ observations. At these radii we have not determined the constant in the exponent. One polynomial gives both bounds: the extremal property of the rescaled Chebyshev polynomial inside $[-1,1]$ yields in closed form the largest degree to which a relaxed model can match moments, and its unbiased Hermite estimate is the test statistic. The estimator uses an upper bound on $\alpha$ but not $r$; it uses the noise variance, which at a fixed radius may be replaced by an upper bound $\sigma_+$ on the noise level, with the same expansion at level $\sigma_+$. In dimension $d$ the order at every radius grows by only an additive $\ln d$, uniformly in $d$.
+\end{abstract}
+\begin{keywords}
+mean-shift contamination, location estimation, moment matching, Chebyshev polynomials, Hermite polynomials
+\end{keywords}
+
+\section{Introduction}
+
+A bound on the size of the contaminating shifts changes the cost of estimating a Gaussian location by far more than a constant factor. In the model we study, an observation is $\mu+s+g$ with $g\sim N(0,1)$, and the shift $s$ is $0$ with probability $1-\alpha$ and is drawn from an unknown law $Q$ with probability $\alpha<\frac12$. When $Q$ is arbitrary, accuracy $\eps$ takes $e^{\Theta_\alpha(1/\eps^2)}$ observations \citep{KG25}. When $Q$ is supported on $[-r,r]$ for a fixed $r$, we show that it takes $e^{\Theta_\alpha((r/\eps)\ln(1/\eps))}$, so at $r=1$ the exponent falls from order $\eps^{-2}$ to order $\frac1\eps\ln\frac1\eps$. The model is the empirical null of \citet{Efr04} for large-scale testing, in which the null $z$-scores are the unshifted observations, centred at an unknown $\mu$, and the non-null $z$-scores are the shifted ones. In that reading, a known bound $r$ on the non-null effects lowers by the same amount the number of tests needed to place the centre of the null within $\eps$.
+
+Mean shifts move observations but leave their Gaussian noise unchanged, and this makes consistent estimation of $\mu$ possible. In Huber's model \citep{Hub64}, by contrast, contaminated observations follow an arbitrary law, and no estimator of a Gaussian location has error below order $\alpha$ at any sample size \citep[Theorem~2.2]{CGR18}. The lower bound of \citet{KG25} uses two shift laws whose characteristic functions cancel the difference between the two Gaussian components over a band of frequencies of width of order $1/\eps$. Such cancellation needs shift laws of unbounded support, because the characteristic function of a law with bounded support is analytic, so the construction does not apply once the shifts are bounded.
+
+Write $n^\ast(\eps)=n^\ast(\eps;r)$ for the least number of observations for which some estimator, which may depend on $r$, has error below $\eps/2$ with probability at least $\frac23$ for every location and every shift law on $[-r,r]$, call $\ln n^\ast$ the \emph{exponent}, and put $\varphi_0=\arcsin\frac\alpha{1-\alpha}$. We prove
+\begin{equation}\label{eq:main}
+\begin{aligned}
+\ln n^\ast(\eps;r)&=\frac{2r\varphi_0}{\eps}\Bigl(\ln\frac1\eps+\ln\frac{8\varphi_0}{er}\Bigr)+O(\eps^{-1/2})\quad\text{as }\eps\to0,\text{ for fixed }\alpha\text{ and }r &&\text{(Corollary~\ref{cor:sharp})},\\
+\ln n^\ast(\eps;r)&\asymp_\alpha\Psi_\eps(r)=\begin{cases}\ln(1/\eps)&r\le\eps,\\ (r/\eps)\ln\bigl(e/(r\eps)\bigr)&\eps< r\le1/\eps,\\ \eps^{-2}&r\ge1/\eps,\end{cases}\quad\text{for }\eps\le\eps_\alpha &&\text{(Theorem~\ref{thm:radius})}.
+\end{aligned}
+\end{equation}
+The first line gives the exponent at a fixed radius to two terms, that is, the coefficient $2r\varphi_0$ of $\ln(1/\eps)/\eps$ and the term of order $r/\eps$, and the second line holds with explicit constants and a threshold $\eps_\alpha$ that depend only on $\alpha$. It says that the exponent grows linearly in $r/\eps$, up to a logarithm, until $r$ is of order $1/\eps$, where it reaches the order $\eps^{-2}$ of unrestricted shifts; from $r=\varphi_0/(2\pi\eps)$ on it lies between $0.75\varphi_0^2/\eps^2$ and $5\varphi_0^2/\eps^2$. Both bounds behind the first line are explicit, and for a fixed radius $\ln n^\ast=k\ln\frac{4k}{er^2}+O(\sqrt k+\ln\frac1\eps)$, where $k\approx2r\varphi_0/\eps$ is the matching degree of Theorem~\ref{thm:match}. The estimators know the noise variance and an upper bound on $\alpha$; they need not know $r$ (Proposition~\ref{prop:adapt}). To our knowledge, these are the first sample-complexity bounds for mean-shift contamination that depend on the size of the shifts.
+
+\paragraph{Related work.} The first of two lines of work estimates the location from the empirical characteristic function. \citet{CJ10} do so under decay conditions on the Fourier transform of the shift law, which effectively require bounded shifts \citep[Section~1.2]{KG25} and also restrict their law. \citet{KG25} drop these conditions and determine the minimax rate for unrestricted shifts in one dimension, for a fixed number of arbitrary shifts, noting that their results also hold for the i.i.d.\ mixture model used here. Theorem~\ref{thm:radius} recovers their order in its third regime, with explicit constants and the scaling $\alpha^2/\eps^2$. \citet{WCG26} build confidence intervals in the same model by certifying candidate locations, frequency by frequency, against the empirical characteristic function. \citet{DIKP25} give estimators in high dimension with a sample-polynomial running time, and \citet{DIKL26} extend the analysis to other base distributions and show that $e^{\Omega((\alpha/\eps)^2)}$ observations are needed already for $d=1$ when $\eps<c\alpha$ (their Corollary~D.5). The lower bounds of this line all use shifts of unbounded size, so they leave open how the sample size depends on a bound on the shifts. The second line matches moments of mixing laws on a bounded set and estimates polynomials of the centres \citep{CL11,WY19,WY20}, and gives the sharp rate of variance estimation under bounded means \citep{Kot24}. For $1\le r\le\eps^{-b}$ with $b<1$ fixed, the deconvolution estimator of \citet[Theorem~5]{WY20}, applied after a median step, attains the order of the middle regime of Theorem~\ref{thm:radius} (Appendix~\ref{app:wy}). Beyond $r=\eps^{-b}$ its exponent is larger by a factor of order $\ln(1/\eps)$, and it does not shrink as $\alpha\to0$, whereas the leading constant $2\varphi_0$ of Corollary~\ref{cor:sharp} is about $2\alpha$ for small $\alpha$. That estimator comes with no lower bound, so the lower bound of the middle regime is new.
+Table~\ref{tab:compare} sets these bounds side by side.
+
+\begin{table}[H]
+\centering
+{\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+setting & shift radius & $\ln n^\ast$ & source\\
+\midrule
+Huber contamination & arbitrary outliers & error of order $\alpha$ at every $n$ & \citet{CGR18}\\
+mean shift & unrestricted & $\Theta_\alpha(\eps^{-2})$ & \citet{KG25}\\
+mean shift, $\eps<c\alpha$ & unrestricted & $\Omega(\alpha^2/\eps^2)$, lower bound & \citet[Cor.~D.5]{DIKL26}\\
+mean shift & $1\le r\le\eps^{-b}$, $b<1$ & $O_\alpha\bigl(\frac r\eps\ln\frac e{r\eps}\bigr)$, upper bound & \citet{WY20}, App.~\ref{app:wy}\\
+\midrule
+mean shift & unrestricted & $(4+o(1))\varphi_0^2/\eps^2$, upper bound & Proposition~\ref{prop:unrestricted}\\
+mean shift, $r$ fixed & $[-r,r]$ & $\frac{2r\varphi_0}{\eps}\bigl(\ln\frac1\eps+\ln\frac{8\varphi_0}{er}\bigr)+O(\eps^{-1/2})$ & Corollary~\ref{cor:sharp}\\
+mean shift, regime I & $r\le\eps$ & $\Theta_\alpha(\ln\frac1\eps)$ & Theorem~\ref{thm:radius}\\
+mean shift, regime II & $\eps\le r\le1/\eps$ & $\Theta_\alpha\bigl(\frac r\eps\ln\frac e{r\eps}\bigr)$ & Theorem~\ref{thm:radius}\\
+mean shift, regime III & $r\ge1/\eps$ & $\Theta_\alpha(\eps^{-2})$ & Theorem~\ref{thm:radius}\\
+\bottomrule
+\end{tabular}}
+\caption{Sample-size exponents for estimating a Gaussian location to accuracy $\eps$ under contamination, with $\eps$ the distance between the two tested locations as in Section~\ref{sec:model}. Rows above the middle rule are prior results, rows below it are this paper's, and the last three hold for $\eps\le\eps_\alpha$. Bounds marked lower or upper are one-sided, and the Huber row has no finite $n^\ast$.}
+\label{tab:compare}
+\end{table}
+
+\paragraph{Technical overview.} The proof adapts the route of \citet{CDRV21}, who treat one-sided shifts with a lower bound that builds two priors with equal moments from the Hahn--Banach theorem and Chebyshev polynomials (their Section~2.1 and Lemma~D.2). The two mixtures are then compared through a bound of Hermite type with a point mass at the null (their Lemma~A.3), and their estimator evaluates a Chebyshev polynomial of $e^x$ through unbiased estimates built from the empirical Laplace transform. We replace the Laplace estimates by the unbiased Hermite statistic of \citet[Section~4.1]{WY20}, so that our test statistic is a polynomial in the observation and treats shifts of both signs. Priors with matching moments on a bounded set, together with a Hermite estimator, appear in \citet{CL11} for bounded means; moment matching of two mixing laws is a standard device for Gaussian mixtures \citep[Lemma~8 of the arXiv version]{WY20}, and the duality between moment matching and best polynomial approximation that we use in Lemma~\ref{lem:dual} is invoked in \citet[Appendix~A of the arXiv version]{WY19}. The new ingredient is an extremal bound inside $[-1,1]$ (Lemma~\ref{lem:extremal}). Among odd polynomials of degree at most $o$ that are bounded by $1$ on $[-1,1]$, the value at $\sin\theta$ is at most $\sin(o\theta)$ whenever $o\theta\le\pi/2$, with equality for the Chebyshev polynomial. Lemma~D.2 of \citet{CDRV21} bounds a polynomial at a point outside the interval, where the bound grows like a Chebyshev polynomial evaluated beyond $1$, and inside the interval it gives only $|P|\le1$ and no matching degree. Lemma~\ref{lem:extremal} also follows from the Szeg\H{o}--van der Corput--Schaake inequality \citep{vdCS35,Har96}, and with our short root-counting proof it gives the exact matching degree of a relaxation of the model. The same rescaled Chebyshev polynomial is the extremal polynomial of the dual condition behind the lower bound and the test statistic of the upper bound, so the two bounds agree to first order. For the second term we bound the variance of the Hermite statistic by its term of highest order times the Bessel function $I_0(2h\sqrt o)$ (Lemma~\ref{lem:witness}). The chi-square tail of the lower bound is controlled through the Chebyshev expansion of $e^{st}$ on a square, whose coefficients are products of Bessel functions (Lemma~\ref{lem:tail}).
+
+\paragraph{Other models.} \citet{CD19} study penalised estimators of the shifts, and \citet{DGIKLP26} study unknown covariance in higher dimension with unrestricted shifts. The noise-oblivious models of \citet{Li23} and \citet{KKLZ26} are, with Gaussian noise and up to the fixed number of shifts against the i.i.d.\ formulation \citep{KG25}, the mean-shift model with arbitrary shifts. Neither restricts the shifts, and the guarantees of both need a contamination level below a small absolute constant. \citet{PP24} study local perturbations that are bounded on average, in a sliced-Wasserstein sense, on top of arbitrary outliers. \citet{ChD23} also bound the perturbation on average, since every observation may move at a bounded average transport cost. For joint contaminations they show that the sample mean is minimax optimal for location.
+
+Section~\ref{sec:model} gives in closed form the largest degree $k_{\max}$ to which the two hypotheses can match moments when every contaminated component may lie anywhere in the window $[-r-\eps/2,r+\eps/2]$ (Theorem~\ref{thm:match}), and $k_{\max}\approx2\varphi_0r/\eps$. In the model itself the largest degree is $k'$ or $k'+2$, where $k'\ge k_{\max}-4$ is the closed-form degree of a window shorter by $\eps$, and Proposition~\ref{prop:strict} decides between the two, through an equilibrium measure in one case. A matching pair of the model gives the lower bound of Theorem~\ref{thm:lower} through a chi-square bound in Section~\ref{sec:lower}. In Section~\ref{sec:est} the rescaled Chebyshev polynomial, estimated through Hermite polynomials and run in a tournament over a lattice of candidate locations, gives the estimator of Theorem~\ref{thm:est}. The two bounds give the first line of~\eqref{eq:main} (Corollary~\ref{cor:sharp}). Section~\ref{sec:radius} gives the second line, the order at every radius for small $\eps$ with explicit constants (Theorem~\ref{thm:radius}); an estimator that does not know $r$ attains both upper bounds (Proposition~\ref{prop:adapt}).
+
+In dimension $d$ the one-dimensional lower bound still holds, and a tournament that tests up to $d+1$ candidates at once with the radial extension $q_o(\|y\|)\,y/\|y\|$ of the rescaled Chebyshev polynomial $q_o$ attains it to two terms at a fixed radius (Proposition~\ref{prop:lift}). At every radius, for $\eps\le\eps_\alpha$ and uniformly in $d$, projections onto a net of directions show that the dimension adds only $\ln d$ to the order of Theorem~\ref{thm:radius} (Proposition~\ref{prop:dimorder}). After the open problems of Section~\ref{sec:disc}, Appendices~\ref{app:sec2} to~\ref{app:sec5} hold the proofs for Sections~\ref{sec:model}, \ref{sec:est} and~\ref{sec:radius}, and Appendices~\ref{app:he} to~\ref{app:num} hold the bound for unrestricted shifts, the deconvolution baseline, extensions and the numerical checks.
+
+\section{Model and matching degree}\label{sec:model}
+
+Fix $\alpha\in(0,\frac12)$, $r>0$ and $\eps>0$, and write
+\[
+u=\frac\alpha{1-\alpha},\quad\varphi_0=\arcsin u,\quad h=r+\frac\eps2,\quad\theta=\arcsin\frac\eps{2h},\quad\kappa=\frac{\varphi_0}\theta .
+\]
+An observation is $x=\mu+s+g$ with $g\sim N(0,1)$ independent of $s$, where $s=0$ with probability $1-\alpha$ and, with probability $\alpha$, the shift $s$ is drawn from an unknown law $Q$ on $[-r,r]$; a learner sees $n$ independent observations. We call the Gaussian component centred at $\mu$ the \emph{uncontaminated component} and the components centred at $\mu+s$ with $s$ drawn from $Q$ the \emph{contaminated components}. An estimator with error below $\eps/2$ separates two locations at distance $\eps$ and so gives a test between them. We study this test and obtain the estimator from it. Our $\eps$ is therefore the distance between the two tested locations, twice the error that \citet{DIKL26} call $\eps$.
+
+After the change of variable $y=x-\eps/2$, the uncontaminated component is centred at $\mp\eps/2$ under the hypotheses $\mu=0$ and $\mu=\eps$, and a contaminated component is centred at some $t'$ in the \emph{window} $[-h,h]$, $h=r+\eps/2$. We call a pair $(G_0,G_1)$ of laws on $[-h,h]$ a \emph{matching pair of degree $k$} if the mixtures $M_0=(1-\alpha)\delta_{-\eps/2}+\alpha G_0$ and $M_1=(1-\alpha)\delta_{\eps/2}+\alpha G_1$ have the same moments of orders $1,\dots,k$, and we call degree $k$ \emph{matchable} if such a pair exists. This definition fixes the point masses at $\mp\eps/2$, the \emph{uncontaminated atoms}, but lets every contaminated component use the whole window $[-h,h]$ under both hypotheses, and we call it the \emph{common-window model}. The model above, in which a contaminated component is a shift of the uncontaminated one by at most $r$, is the \emph{strict model} and lies inside it. Lemma~\ref{lem:dual} and Theorem~\ref{thm:match} hold for any half-length $h>\eps/2$ of the window, with $\theta=\arcsin\frac\eps{2h}$.
+
+\begin{theorem}[Matching degree]\label{thm:match}
+Let $o$ be odd with $o\theta\le\pi/2$. Then a matching pair of degree $o$ exists if and only if $\sin(o\theta)\le u$, that is, if and only if $o\le\kappa$. If $o^\ast$ is the largest odd integer at most $\kappa$, the largest degree of a matching pair is $k_{\max}=o^\ast+1$ when $\kappa\ge1$ and $k_{\max}=0$ when $\kappa<1$.
+\end{theorem}
+
+Because the shifts are bounded, the two mixtures can match moments only up to a finite degree, and Theorem~\ref{thm:match} gives this degree, $k_{\max}\approx2\varphi_0r/\eps$ for small $\eps/r$, whose coefficient $2\varphi_0/\alpha$ of $\alpha r/\eps$ grows from $2$ at small $\alpha$ to about $3.65$ at $\alpha=0.4$. The even degree $o^\ast+1$ is matchable whenever $o^\ast$ is, because replacing $G_0$ by $\frac12(G_0+RG_1)$, where $R$ is the reflection $y\mapsto-y$, and $G_1$ by its mirror image gives a matching pair whose two observation laws are reflections of each other, and reflections agree in all even moments.
+
+In the strict model the matching degree is smaller by at most four (Proposition~\ref{prop:strict}). There the contaminated positions are $[-r-\eps/2,r-\eps/2]$ under $\mu=0$ and $[-r+\eps/2,r+\eps/2]$ under $\mu=\eps$, and we write $k^{\rm strict}_{\max}$ for the largest degree of a matching pair with $G_0$ and $G_1$ supported there. Put $\kappa'=\varphi_0/\arcsin\frac{\eps}{2r-\eps}$, let $o'$ be the largest odd integer at most $\kappa'$, and let $k'=o'+1$, with $k'=0$ if $\kappa'<1$.
+
+\begin{proposition}[Strict model]\label{prop:strict}
+For $\eps\le r$, we have $k_{\max}-4\le k'\le k^{\rm strict}_{\max}\le\min\{k'+2,k_{\max}\}$, and $k^{\rm strict}_{\max}=k'$ when $k'\equiv0\pmod 4$. When $k'\equiv2\pmod 4$, $k^{\rm strict}_{\max}=k'+2$ if and only if $x_{k'+1}\le\varphi_0$, with $x_o$ as in Proposition~\ref{prop:strictexact}; if moreover $\cos\frac\pi{k'+1}\le\frac{2r-\eps}{2r+\eps}$, this condition reads $k'+1\le\kappa$.
+\end{proposition}
+
+The proof is in Appendix~\ref{app:sec2}, where $x_o$ is given by the equilibrium measure of one or two intervals, and Appendix~\ref{app:num} compares the degrees with the output of linear programs. The difference can be the whole degree when $k$ is bounded: for $\alpha=0.25$, $\eps=0.1$ and every $r\in[0.1,0.2)$ the common-window degree is $2$, whereas matching the first moment in the strict model needs $r\ge\eps/(2\alpha)=0.2$, so that the strict degree is $0$.
+
+Theorem~\ref{thm:match} follows from two lemmas, a duality (Lemma~\ref{lem:dual}) and an extremal property of Chebyshev polynomials (Lemma~\ref{lem:extremal}). By the reflection argument we may take $G_1=RG_0$, in which case the odd moments of the pair vanish, the even moments agree, and the condition becomes $\int y^j\,dG_0=\frac{1-\alpha}\alpha(\eps/2)^j$ for every odd $j\le o$. A measure with these moments exists exactly when the point $(\frac{1-\alpha}{\alpha}(\eps/2)^j)_j$ lies in the convex hull of the moment curve over $[-h,h]$. The separating hyperplane theorem turns this into the following dual condition, which Appendix~\ref{app:sec2} proves.
+
+\begin{lemma}[Duality]\label{lem:dual}
+For odd $o$, a probability measure $G_0$ on $[-h,h]$ with $\int y^j\,dG_0=\frac{1-\alpha}\alpha(\eps/2)^j$ for all odd $j\le o$ exists if and only if $P(\sin\theta)\le u\max_{[-1,1]}|P|$ for every odd polynomial $P$ of degree at most $o$.
+\end{lemma}
+
+The dual condition asks for the largest value at the point $\sin\theta$ of an odd polynomial of degree at most $o$ that is bounded by one on $[-1,1]$. The Chebyshev polynomial attains it as long as $\sin\theta$ lies in the central interval $(-\sin\frac\pi{2o},\sin\frac\pi{2o})$ of $T_o$, between its two extrema nearest to $0$.
+
+\begin{lemma}[Extremal property]\label{lem:extremal}
+Let $o$ be odd, $0<\theta\le\pi/(2o)$, and let $P$ be an odd polynomial of degree at most $o$ with $|P|\le1$ on $[-1,1]$. Then $P(\sin\theta)\le\sin(o\theta)$, with equality for $P=(-1)^{(o-1)/2}T_o$.
+\end{lemma}
+
+\begin{proof}
+Put $q=(-1)^{(o-1)/2}T_o$ and $x_\theta=\sin\theta$; equality for $q$ is part~(b) of Lemma~\ref{lem:witness}. For $o=1$ we have $P(x)=bx$ with $|b|\le1$, and the claim is $bx_\theta\le x_\theta$. Let $o\ge3$ and suppose $P(x_\theta)>q(x_\theta)$ for some admissible $P$. Replacing $P$ by $(1-\delta)P$ for small $\delta>0$ keeps this inequality and gives $|P|<1$ on $[-1,1]$, so we may assume $|P|<1$. Put $\zeta=q-P$, an odd polynomial of degree at most $o$ with $\zeta(x_\theta)<0$. The extremal points $x_j=\cos(j\pi/o)$, $j=0,\dots,o$, satisfy $q(x_j)=\sigma_j:=(-1)^{(o-1)/2+j}$, so $\sigma_j\zeta(x_j)=1-\sigma_jP(x_j)>0$ and the signs of $\zeta(x_j)$ alternate strictly. Hence $\zeta$ has a root in each of the $o$ open intervals $(x_{j+1},x_j)$. Let $j_c=(o-1)/2$. The central interval is $(x_{j_c+1},x_{j_c})=(-x_{j_c},x_{j_c})$ with $x_{j_c}=\sin\frac\pi{2o}\ge x_\theta$, and $\sigma_{j_c}=+1$, so $\zeta(x_{j_c})>0>\zeta(x_\theta)$ with $0<x_\theta<x_{j_c}$; if $x_\theta=x_{j_c}$, then $q(x_\theta)=1\ge P(x_\theta)$, a contradiction. So $\zeta$ has a root $t\in(x_\theta,x_{j_c})$, and by oddness a root $-t$ and the root $0$. The central interval therefore holds at least three roots instead of one, and $\zeta$ has at least $(o-1)+3=o+2$ distinct roots, which is impossible for a nonzero polynomial of degree at most $o$.
+\end{proof}
+
+Lemma~\ref{lem:extremal} also follows from the Szeg\H{o}--van der Corput--Schaake inequality \citep[Satz~8]{vdCS35}, \citep[Theorem~7]{Har96}, as Appendix~\ref{app:sec2} shows, but the proof above is self-contained and gives the equality case.
+
+We write $q_o(y)=(-1)^{(o-1)/2}T_o(y/h)$ for the Chebyshev polynomial of degree $o$ rescaled to the window and call it the \emph{witness} of degree $o$, a name that follows the Fourier witness of \citet{DIKL26}; by Lemma~\ref{lem:extremal} it is the extremal polynomial of the dual condition, and Section~\ref{sec:est} uses it as the test statistic. In Figure~\ref{fig:witness} the witness of degree $5$ stays within $[-1,1]$ on the whole window $[-h,h]$, while at the uncontaminated atoms $y=\pm\eps/2$ it takes the values $\pm\sin(o\theta)$, which here exceed the level $u$ in absolute value. Since a contaminated component lies in the window, where $|q_o|\le1$, the mean of the statistic under $\mu=\eps$ is at least $(1-\alpha)\sin(o\theta)-\alpha=(1-\alpha)(\sin(o\theta)-u)$. The test of Section~\ref{sec:est} detects the gap $\sin(o\theta)-u$.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.62\linewidth,height=4.2cm,xmin=-1.05,xmax=1.05,ymin=-1.15,ymax=1.15,
+  axis lines=middle,xlabel={$y/h$},ylabel={$q_o(y)$},xtick={1},ytick={-1,1},clip=false,
+  extra x ticks={-1},extra x tick style={xticklabel style={anchor=north east}},xticklabel style={anchor=north west},
+  xlabel style={at={(axis description cs:1,0.5)},anchor=west},ylabel style={at={(axis description cs:0.5,1)},anchor=south},
+  tick label style={font=\small},label style={font=\small}]
+\addplot[color={rgb,255:red,0;green,114;blue,178},line width=0.9pt,domain=-1:1,samples=241] {16*x^5-20*x^3+5*x};
+\addplot[color=gray,dashed,line width=0.7pt,domain=-1:1] {0.4286};
+\addplot[color=gray,dashed,line width=0.7pt,domain=-1:1] {-0.4286};
+\addplot[only marks,mark=*,mark size=1.6pt,color={rgb,255:red,213;green,94;blue,0}] coordinates {(0.12,0.5658) (-0.12,-0.5658)};
+\draw[color=gray,dotted,line width=0.6pt] (axis cs:0,0.5658) -- (axis cs:0.12,0.5658);
+\node[font=\small,anchor=east] at (axis cs:-0.02,0.5658) {$\sin(o\theta)$};
+\node[font=\small,anchor=south] at (axis cs:0.6,0.43) {$u$};
+\end{axis}
+\end{tikzpicture}
+\caption{The witness $q_o(y)=(-1)^{(o-1)/2}T_o(y/h)$ on the window $[-h,h]$ for $o=5$ (solid line). Dots mark its values $\pm\sin(o\theta)$ at the uncontaminated atoms $y=\pm\eps/2$, here with $\sin\theta=0.12$, and dashed lines mark the levels $\pm u$ for $\alpha=0.3$.}
+\label{fig:witness}
+\end{figure}
+
+\begin{proof}[Proof of Theorem~\ref{thm:match}]
+By the reflection argument we may take $G_1=RG_0$, and then degree $o$ is matchable if and only if the measure of Lemma~\ref{lem:dual} exists, that is, if and only if $\max\{P(\sin\theta):P\text{ odd},\deg P\le o,\|P\|_\infty\le1\}\le u$. By Lemma~\ref{lem:extremal} this maximum equals $\sin(o\theta)$ when $o\theta\le\pi/2$. Since the sine increases on $[0,\pi/2]$, $\sin(o\theta)\le u$ if and only if $o\theta\le\varphi_0$, that is, $o\le\kappa$. For the last claim, odd degrees up to $o^\ast$ are matchable and degree $o^\ast+1$ is matchable by reflection, whereas degree $o=o^\ast+2$, for which $o\theta>\varphi_0$, is not. If $o\theta\le\pi/2$, then $\sin(o\theta)>u$. If $o\theta>\pi/2$, put $j_c=(o-1)/2$, $x_{j_c}=\sin\frac\pi{2o}$ and $\beta=x_{j_c}/\sin\theta<1$; the polynomial $P(x)=(-1)^{j_c}T_o(\beta x)$ is odd, has degree $o$, satisfies $|P|\le1$ on $[-1,1]$, and has $P(\sin\theta)=(-1)^{j_c}T_o(x_{j_c})=\sin(o\cdot\frac\pi{2o})=1>u$ by Lemma~\ref{lem:witness}, so the maximum above is at least $1>u$. Larger degrees are not matchable, because a pair that matches moments up to a larger degree matches them up to $o^\ast+2$.
+\end{proof}
+
+\section{Lower bound from matched moments}\label{sec:lower}
+
+A matching pair of degree $k'$ of the strict model, with $o'$, $k'=o'+1$ and $\kappa'$ as in Section~\ref{sec:model}, gives two observation laws whose Hermite coefficients agree up to order $k'$, and their chi-square distance is then small enough for Le Cam's two-point method. That distance is a quadratic form in the moments of order above $k'$, and the next lemma bounds it through the Chebyshev expansion of $e^{st}$, whose coefficients are products of the modified Bessel functions $I_m(x)=\sum_{l\ge0}(x/2)^{2l+m}/(l!\,(l+m)!)$.
+
+\begin{lemma}[Chi-square tail]\label{lem:tail}
+Let $\nu$ be a signed measure on $[-r,r]$ of total variation at most $2$ whose moments $m_j(\nu)=\int t^j\,d\nu$ of orders $0,\dots,n$ vanish. Then
+\[
+\sum_{j\ge0}\frac{m_j(\nu)^2}{j!}=\iint e^{st}\,d\nu(s)\,d\nu(t)\le16\,e^{r^2/2}\sum_{M>n}I_M\Bigl(\frac{r^2}2\Bigr)\le\frac{128}{7}\,e^{17r^2/32}\,\frac{(r^2/4)^{n+1}}{(n+1)!},
+\]
+where the last inequality needs $n+2\ge2r^2$.
+\end{lemma}
+
+\begin{proof}
+The identity is $\sum_j(st)^j/j!=e^{st}$ and Fubini's theorem. With $s=r\cos a$ and $t=r\cos b$, the identities $r^2\cos a\cos b=\frac{r^2}2(\cos(a+b)+\cos(a-b))$ and $e^{z\cos w}=\sum_{m\in\mathbb Z}I_m(z)e^{imw}$ \citep[10.35.2]{DLMF}, with $I_{-m}=I_m$, give $e^{st}=\sum_{p,q\ge0}c_{pq}T_p(s/r)T_q(t/r)$ on $[-r,r]^2$, where $c_{pq}=\epsilon_p\epsilon_qI_{(p+q)/2}(x)I_{|p-q|/2}(x)$ with $x=r^2/2$ for $p\equiv q\pmod 2$, $c_{pq}=0$ otherwise, $\epsilon_0=1$ and $\epsilon_p=2$ for $p\ge1$. The $c_{pq}$ are nonnegative and sum to $e^{r^2}$, so the series converges uniformly and can be integrated term by term. Put $\tau_p=\int T_p(s/r)\,d\nu(s)$; then $\tau_p=0$ for $p\le n$ and $|\tau_p|\le2$, so the double integral is at most $4\sum_{p,q>n}c_{pq}$. Writing $p+q=2M$ and $|p-q|=2d$, so that $M>n+d$, and using $I_0(x)+2\sum_{d\ge1}I_d(x)=e^x$ \citep[10.35.5]{DLMF},
+\[
+\sum_{p,q>n}c_{pq}=4\sum_{M>n}I_M(x)\Bigl[I_0(x)+2\sum_{d=1}^{M-n-1}I_d(x)\Bigr]\le4e^x\sum_{M>n}I_M(x).
+\]
+For the last inequality of the lemma, termwise comparison of the power series \citep[10.25.2]{DLMF} gives $I_{M+1}(x)\le\frac x{2(M+1)}I_M(x)$ and $I_{n+1}(x)\le\frac{(x/2)^{n+1}}{(n+1)!}e^{x^2/(4(n+2))}$. When $n+2\ge2r^2$, the first ratio is at most $\frac18$ for $M>n$, so $\sum_{M>n}I_M(x)\le\frac87I_{n+1}(x)$, and $x^2/(4(n+2))\le r^2/32$.
+\end{proof}
+
+\begin{theorem}[Lower bound]\label{thm:lower}
+Assume $r>\eps$, $\kappa'\ge1$ and $k'+2\ge2r^2$. Every test of $\mu=0$ against $\mu=\eps$ that errs with probability at most $\frac13$ under both hypotheses and every shift law on $[-r,r]$ uses at least $n$ observations with
+\[
+\ln n\ \ge\ (k'+1)\ln\frac{4(k'+1)}{e\,r^2}-\frac{17}{32}\,r^2-\ln\frac{19}{1-\alpha} .
+\]
+Consequently $n^\ast(\eps)$ satisfies the same bound, which exceeds $(k'+1)\ln\frac{k'+1}{er^2}-\ln\frac{36}{1-\alpha}$.
+\end{theorem}
+
+The first term is the chi-square contribution of the moments of order $k'+1$ and above, which the matching pair leaves unmatched, and its factor $4$ comes from measuring them against Chebyshev polynomials of degree above $k'$; the constant comes from Le Cam's two-point method.
+
+\begin{proof}
+Write $\theta'=\arcsin\frac\eps{2h'}$ for the window $h'=r-\eps/2$. Since $o'\theta'\le\kappa'\theta'=\varphi_0<\pi/2$, Theorem~\ref{thm:match} with the window $h'$ shows that degree $o'$ is matchable. So there is a probability measure $G_0$ on $[-h',h']$ such that $M_0=(1-\alpha)\delta_{-\eps/2}+\alpha G_0$ and $M_1=(1-\alpha)\delta_{\eps/2}+\alpha G_1$, with $G_1$ the reflection of $G_0$, have the same moments of all orders up to $k'$. The odd orders agree by the theorem, since every odd order up to the even number $k'=o'+1$ is at most $o'$, and the even orders agree by the reflection. Let $P_i$ be the law of $y$ under $M_i$ convolved with $N(0,1)$, and translate by $\eps/2$, so that the uncontaminated component of $P_0$ is centred at $0$. All translated atoms of $M_0$ and $M_1$ lie in $[-r,r]$, because $[-h'+\eps/2,h'+\eps/2]=[-r+\eps,r]$ and $\eps<r$, so the pair is admissible in the strict model.
+
+Let $\phi$ be the standard normal density. In the translated coordinate $P_0\ge(1-\alpha)\phi$, hence $\chi^2(P_1\|P_0)\le\frac1{1-\alpha}\int(p_1-p_0)^2/\phi$. For a signed measure $\nu$ on $[-r,r]$ the generating function $\sum_j\He_j(x)t^j/j!=e^{xt-t^2/2}$ of the Hermite polynomials gives $(\phi\ast\nu)(x)/\phi(x)=\sum_jm_j(\nu)\He_j(x)/j!$ with $m_j(\nu)=\int t^j\,d\nu$, and $\int\He_i\He_j\phi=j!\,\delta_{ij}$, so $\int(\phi\ast\nu)^2/\phi=\sum_jm_j(\nu)^2/j!$. This is the computation behind \citet[Lemmas~8 and~9 of the arXiv version]{WY20}, here with explicit constants and, as in Lemma~A.3 of \citet{CDRV21}, with the point mass at the null in the denominator. Here $\nu$ is the translation of $M_1-M_0$, a difference of two probability measures on $[-r,r]$, so its total variation is at most $2$. Its moments of orders $0,\dots,k'$ vanish, because translation by a constant mixes only moments of lower order, and Lemma~\ref{lem:tail} with $n=k'$ gives
+\[
+\chi^2\le\frac{128}{7(1-\alpha)}\,e^{17r^2/32}\,\frac{(r^2/4)^{k'+1}}{(k'+1)!} .
+\] With $n$ observations, $\mathrm{KL}(P_1^{\otimes n}\|P_0^{\otimes n})=n\,\mathrm{KL}(P_1\|P_0)\le n\ln(1+\chi^2)\le n\chi^2$ by Jensen's inequality applied to the logarithm, and Pinsker's inequality \citep[Theorem~7.10]{PW25} gives $\mathrm{TV}\le\sqrt{n\chi^2/2}$. A test with both errors at most $\frac13$ needs $\mathrm{TV}\ge\frac13$, hence $n\ge2/(9\chi^2)$. With $(k'+1)!\ge\sqrt{2\pi(k'+1)}\,((k'+1)/e)^{k'+1}$, $k'\ge2$ and $576/(7\sqrt{6\pi})<19$ this is the display of the theorem. It exceeds the second display by $(k'+1)\ln4-\frac{17}{32}r^2+\ln\frac{36}{19}>0$, since $r^2\le(k'+2)/2$. An estimator with error below $\eps/2$ with probability $\frac23$ under both hypotheses would give such a test.
+\end{proof}
+
+\section{Hermite estimator}\label{sec:est}
+
+The estimator tests pairs of candidate locations with the witness. For a polynomial $q$, a Hermite expansion gives a statistic $\tilde q$ whose mean at an observation centred at $t$ is $q(t)$, so the sample average of $\tilde q_o$ estimates the average value of $q_o$ at the centres of the observations. At the uncontaminated atoms $\pm\eps/2$ this value is $\pm\sin(o\theta)$, whereas a contaminated component contributes at most $\alpha$ in absolute value, so the hypotheses are separated as soon as $\sin(o\theta)>u$. This is the inequality that makes degree $o$ unmatchable in Theorem~\ref{thm:match}, so the lower and upper bounds agree to first order for a fixed radius.
+
+Write $\He_j$ for the probabilists' Hermite polynomials and, for a polynomial $q(y)=\sum_jb_jy^j$, put $\tilde q=\sum_jb_j\He_j$.
+
+\begin{lemma}[Hermite statistic of the witness]\label{lem:witness}\label{lem:hermite}
+(a) For $g\sim N(0,1)$ and every $t\in\mathbb R$, $\E\,\tilde q(t+g)=q(t)$ and $\E\,\tilde q(t+g)^2=\sum_{m\ge0}q^{(m)}(t)^2/m!$.
+(b) For odd $o$, the witness $q_o$ is odd and $|q_o|\le1$ on $[-h,h]$; $q_o(h\sin\psi)=\sin(o\psi)$, in particular $q_o(\eps/2)=\sin(o\theta)$; $T_o^{(m)}(1)=\prod_{l<m}\frac{o^2-l^2}{2l+1}$; and $\max_{|y|\le h}\sum_mq_o^{(m)}(y)^2/m!=V_o:=\sum_{m\le o}T_o^{(m)}(1)^2/(m!\,h^{2m})$, which satisfies $V_o\le4^{o-1}o!\,h^{-2o}I_0(2h\sqrt o)$ and hence $\ln V_o\le o\ln\frac{4o}{eh^2}+2h\sqrt o+\frac12\ln o-\ln\frac4e$.
+\end{lemma}
+
+Part~(a) says that $\tilde q$ is an unbiased statistic for the value of $q$ at the unknown centre of a Gaussian, and gives its second moment exactly. For an observation whose centre is drawn from any law on $[-h,h]$, the mean of $\tilde q(y)$ is $\E q(t')$ and the variance is at most $\max_{|t|\le h}\sum_mq^{(m)}(t)^2/m!$, and Appendix~\ref{app:sec4} proves this and the rest of the lemma.
+
+\paragraph{The test.} Let $o$ be odd with $\sin(o\theta)>u$ and put $\Delta_o=2(1-\alpha)(\sin(o\theta)-u)$. By Lemma~\ref{lem:witness} and $|q_o|\le1$ on $[-h,h]$, under $\mu=\eps$ the mean of $\tilde q_o(y)$ is $(1-\alpha)q_o(\eps/2)+\alpha\,\E q_o(t')\ge(1-\alpha)\sin(o\theta)-\alpha$, and by oddness under $\mu=0$ it is at most the negative of this bound, so the two means differ by at least $\Delta_o$. The variance of one term is at most $V_o$, so the rule that compares $\frac1n\sum_i\tilde q_o(y_i)$ with $0$ errs only if the average deviates from its mean by $\Delta_o/2$. By Chebyshev's inequality this has probability at most $4V_o/(n\Delta_o^2)\le\frac13$ once $n\ge12V_o/\Delta_o^2$, for every contamination law on $[-h,h]$ in the centred coordinate. For the rate, assume $\kappa\ge1$ and $\varphi_0+4\theta\le\pi/2$, and take $o$ to be the odd integer in $(\kappa+2,\kappa+4]$; then $o\theta\in(\varphi_0+2\theta,\varphi_0+4\theta]$, concavity of the sine gives $\sin(o\theta)-u\ge2\theta\cos(\varphi_0+4\theta)$, and Lemma~\ref{lem:witness} bounds $\ln V_o$ by $o\ln\frac{4o}{eh^2}+2h\sqrt o+O(\ln o)$ (Appendix~\ref{app:sec4} gives the explicit display). For a fixed radius the exponent of the test therefore exceeds the exponent of Theorem~\ref{thm:lower} by $O(\sqrt k+\ln\frac1\eps)$ with $k=o-3$, the gap shown in Figure~\ref{fig:ratio} of Appendix~\ref{app:num}.
+
+\paragraph{From testing to estimation.} The test applies to two given locations that are exactly $\eps$ apart, whereas an estimator must find the location in all of $\mathbb R$. Put $\tau=\Phi^{-1}\!\bigl(\frac{1+u}2\bigr)$, so that $(1-\alpha)(2\Phi(\tau)-1)=\alpha$, and $A=\tau+1$; both depend on $\alpha$ only. A median of an initial batch places $\mu$ within $A$ of the median whatever the contamination (Lemma~\ref{lem:median}), and inside this window the estimator places a lattice and compares its points pairwise with the test above, each pair with its own window and degree. Put $\psi_G=\frac16\bigl(\frac\pi2-\varphi_0\bigr)$ and $C_G=1/\sin\psi_G-1$, which depend on $\alpha$ only; $C_G$ is about $3.2$, $3.9$, $6.2$ and $20.4$ at $\alpha=0.1,0.25,0.4,0.49$. With $\bar h=r+\eps/2$ and $\theta_1=\arcsin\frac\eps{2(\bar h+1)}$, the estimator uses
+\[
+\gamma=\min\Bigl\{1,\frac{\theta_1^2\,\bar h\cos\psi_G}{\varphi_0+4\theta_1}\Bigr\},\quad h_0=\bar h+\gamma,\quad\theta_0=\arcsin\frac\eps{2h_0},\quad\kappa_0=\frac{\varphi_0}{\theta_0},
+\]
+the odd integer $o_0\in(\kappa_0+2,\kappa_0+4]$, $k_0=o_0-3$, $V_0=V_{o_0}(h_0)$, where $V_o(h)$ is $V_o$ of Lemma~\ref{lem:witness} for the window $h$, the lattice size $L=\lceil2A/\gamma\rceil+1$ and $\Delta_\ast=4(1-\alpha)\,\theta_0\sin(2\psi_G)$. The slack satisfies $\gamma\le\pi^2\cos\psi_G\,\eps^2/(64\varphi_0)$ for every $r$, and the accuracy must be small against the radius in the sense that
+\begin{equation}\label{eq:radius}
+\Bigl(\frac\eps2+\gamma\Bigr)\Bigl(\frac1{\sin\psi_G}-1\Bigr)\le r .
+\end{equation}
+Condition~\eqref{eq:radius} holds whenever $r\ge C_G\eps$ and $\gamma\le\eps/2$, in particular for $r\ge C_G\eps$ and $\eps\le\varphi_0/\pi$.
+
+\begin{algorithm2e}[H]
+\caption{Hermite tournament}\label{alg:tournament}
+\DontPrintSemicolon
+\KwIn{$n_{\rm med}+n_{\rm est}$ observations, the radius $r$, an upper bound on $\alpha$, and $\eps$}
+Let $M$ be the median of the first $n_{\rm med}=\lceil\ln12/(2p_1^2)\rceil$ observations, where $p_1=(1-\alpha)(\Phi(-\tau)-\Phi(-\tau-1))$.\;
+Put $\mu_i=M-A+i\gamma$ and $C_i=[\mu_i-\gamma/2,\mu_i+\gamma/2]$ for $0\le i<L$.\;
+\For{every pair $i<j$ with $D=\mu_j-\mu_i\ge\eps+\gamma$}{
+Put $\bar\mu_{ij}=(\mu_i+\mu_j)/2$, $h_D=\max\{r+(D+\gamma)/2,\ (D+\gamma)/(2\sin\psi_G)\}$, $\psi_D^{\mp}=\arcsin\frac{D\mp\gamma}{2h_D}$ and $\kappa_D=\varphi_0/\psi_D^-$, and let $o_D$ be the odd integer in $(\kappa_D+2,\kappa_D+4]$.\;
+Split the remaining $n_{\rm est}$ observations into $B=\lceil8\ln(6L)\rceil$ blocks of $m_b=\lceil16V_0/\Delta_\ast^2\rceil$ observations. In each block form $Z=\frac1{m_b}\sum_t\tilde q_{o_D}(x_t-\bar\mu_{ij})$, with $q_{o_D}$ the witness of window $h_D$, and let the block vote for $j$ if $Z>0$ and for $i$ otherwise.\;
+The index that loses the majority vote is \emph{rejected}.\;
+}
+\KwOut{the midpoint of the smallest and the largest lattice point whose index is never rejected, or $M$ if every index is rejected}
+\end{algorithm2e}
+
+The output rule follows the certification procedure of \citet[Section~3]{WCG26}, who keep the candidate locations that pass a test at every frequency and report the interval between the smallest and the largest passed index; we output the midpoint of the extreme indices that are never rejected. The window of a far pair is widened to $(D+\gamma)/(2\sin\psi_G)$ when necessary, and condition~\eqref{eq:radius} holds exactly when this widening leaves the window of the nearest pair, at distance $\eps+\gamma$, equal to $h_0$.
+
+\begin{theorem}[Upper bound]\label{thm:est}
+Assume~\eqref{eq:radius}. Algorithm~\ref{alg:tournament} uses $n_{\rm med}+n_{\rm est}$ observations, where $n_{\rm med}$ depends on $\alpha$ only, and returns $\hat\mu$ with $|\hat\mu-\mu|\le\eps/2+\gamma$ with probability at least $\frac23$, for every $\mu\in\mathbb R$ and every shift law on $[-r,r]$, and
+\[
+\ln n_{\rm est}\ \le\ o_0\ln\frac{4o_0}{e\,h_0^2}+2h_0\sqrt{o_0}+\frac12\ln o_0+\ln\bigl(100\ln(6L)\bigr)+2\ln\frac1{\Delta_\ast},
+\]
+where $o_0=k_0+3$ and $k_{\max}\le k_0\le k_{\max}+2$. Uniformly in the radii with $r+\eps/2\le1/(2\eps)$ that satisfy~\eqref{eq:radius}, $\ln L\le3\ln\frac1\eps+O_\alpha(1)$ and $\Delta_\ast=\Theta_\alpha(\eps/h_0)$. The estimator knows $r$ and an upper bound on $\alpha$, which replaces $\alpha$ in all the constants.
+\end{theorem}
+
+The first three terms bound $\ln V_0$ (Lemma~\ref{lem:witness}) for the witness of degree $o_0=k_0+3$ on a window of half-length $h_0\approx r$. The term $2h_0\sqrt{o_0}$ comes from the derivatives of order near $o_0$ at the edge of the window, and it is of lower order once $o_0$ is large against $h_0^2$. The remaining terms collect the union bound over the lattice and the margin $\Delta_\ast$, and they are $O_\alpha(\ln\frac1\eps)$ for $r\le1/(2\eps)-\eps/2$.
+
+\begin{proof}[Proof sketch]
+The full proof is in Appendix~\ref{app:sec4}, with the same four steps. \emph{Step~1 (median).} By Lemma~\ref{lem:median} the median fails to place $\mu$ within $A$ with probability at most $\frac16$, and otherwise $\mu$ lies in a cell $C_{i^\ast}$ of the lattice. \emph{Step~2 (pair test).} For a pair at distance $D$ the mean of $Z$ is at most $-\Delta_D/2$ when $\mu\in C_i$ and at least $\Delta_D/2$ when $\mu\in C_j$ (Lemma~\ref{lem:pair}). \emph{Step~3 (degrees).} Under~\eqref{eq:radius} every pair at distance at least $\eps+\gamma$ has $V_{o_D}(h_D)\le V_0$ and $\Delta_D\ge\Delta_\ast$ (Lemma~\ref{lem:degrees}), so no pair is harder than the nearest one. A block then votes wrongly with probability at most $\frac14$ by Chebyshev's inequality, and the majority of the $B$ blocks errs with probability at most $1/(6L)$ by Hoeffding's inequality. \emph{Step~4 (output).} With probability at least $\frac56$ the index $i^\ast$ wins every test, any two indices that are never rejected are closer than $\eps+\gamma$, and the midpoint of the extreme ones is within $\eps/2+\gamma$ of $\mu$.
+\end{proof}
+
+\section{Exponent at every radius}\label{sec:radius}
+
+Theorems~\ref{thm:lower} and~\ref{thm:est} give the exponent at a fixed radius. Since $o_0=k_0+3\le k+5$ with $k=k_{\max}$, $h_0\ge r$, and $x\mapsto x\ln\frac{4x}{eh^2}$ increases for $x\ge h^2/4$, the display of Theorem~\ref{thm:est} gives, for a fixed radius and small $\eps$, $\ln n\le(k+5)\ln\frac{4(k+5)}{er^2}+2h_0\sqrt{k+5}+O(\ln\frac1\eps)$, while Theorem~\ref{thm:lower} gives $\ln n^\ast\ge(k'+1)\ln\frac{4(k'+1)}{er^2}-O(1)$ with $k-4\le k'\le k$, so the two exponents differ by $O(\sqrt k+\ln\frac1\eps)$ (Corollary~\ref{cor:sharp}, proved in Appendix~\ref{app:sec5}).
+
+\begin{corollary}[Exponent for a fixed radius]\label{cor:sharp}
+Fix $\alpha\in(0,\frac12)$ and $r>0$, and let $k=k_{\max}$. As $\eps\to0$,
+\[
+\ln n^\ast(\eps)\;=\;k\ln\frac{4k}{er^2}+O\Bigl(\sqrt k+\ln\frac1\eps\Bigr)\;=\;\frac{2r\varphi_0}{\eps}\Bigl(\ln\frac1\eps+\ln\frac{8\varphi_0}{er}\Bigr)+O(\eps^{-1/2}),
+\]
+where the $O$ depends on $\alpha$ and $r$. In particular $\eps\ln n^\ast(\eps)/\ln(1/\eps)\to2r\varphi_0$.
+\end{corollary}
+
+The term of order $\sqrt k$ in the remainder comes from the factor $I_0(2h\sqrt o)$ of the variance bound, which is attained at the edge of the window. For radii that grow as $\eps\to0$, the explicit bounds combine with monotonicity in $r$ and with Proposition~\ref{prop:unrestricted} for unrestricted shifts to give the order of the exponent at every radius, with $\Psi_\eps$ as in~\eqref{eq:main}.
+
+\begin{theorem}[Order at every radius]\label{thm:radius}
+Fix $\alpha\in(0,\frac12)$. There are $\eps_\alpha>0$ and constants $0<c_\alpha\le C_\alpha<\infty$, given explicitly in Appendix~\ref{app:sec5}, such that for all $\eps\in(0,\eps_\alpha]$ and all $r>0$,
+\[
+c_\alpha\,\Psi_\eps(r)\ \le\ \ln n^\ast(\eps;r)\ \le\ C_\alpha\,\Psi_\eps(r).
+\]
+Moreover, $0.75\,\varphi_0^2/\eps^2\le\ln n^\ast(\eps;r)\le5\,\varphi_0^2/\eps^2$ for all $\eps\in(0,\eps_\alpha]$ and $r\ge\varphi_0/(2\pi\eps)$.
+\end{theorem}
+
+The upper bound of the third regime recovers the order of \citet{KG25} with explicit constants, and since $\alpha\le\varphi_0\le\pi\alpha$ the last statement is the scaling $\alpha^2/\eps^2$ with absolute constants. For $1\le r\le\eps^{-b}$ with $b<1$ fixed the deconvolution estimator of \citet{WY20} attains the order of the middle regime (Appendix~\ref{app:wy}). The lower bound of the middle regime is new. Theorem~\ref{thm:lower} at $r=s\varphi_0/\eps$ with $s<1$ fixed gives, to leading order, $\ln n^\ast\ge(\varphi_0^2/\eps^2)(2s\ln\frac8{es}-\frac{17}{32}s^2)$, which is largest at $s=0.733$, where it is $(1.752-o(1))\varphi_0^2/\eps^2$, and by monotonicity the same holds at every larger radius, within a factor $2.3$ of the upper bound $(4+o(1))\varphi_0^2/\eps^2$ of Proposition~\ref{prop:unrestricted}. Since $\varphi_0\ge\alpha$, for small $\eps$ shifts of size $O(\alpha/\eps)$ therefore already cost $\exp(\Omega(\alpha^2/\eps^2))$ observations.
+
+\begin{proof}[Proof sketch]
+Three facts, used in the full proof of Appendix~\ref{app:sec5}, reduce the theorem to three ranges of $r$. First, the map $r\mapsto n^\ast(r)$ is nondecreasing, because a shift law on $[-r,r]$ is a shift law on $[-r',r']$ for $r'\ge r$. Second, $\ln n^\ast\ge2\ln(1/\eps)-\ln(9/4)$ for every $r$, the parametric bound $n\ge4/(9\eps^2)$ for $N(0,1)$ against $N(\eps,1)$. Third, Theorem~\ref{thm:est} run at the gap $\eps-2\gamma(\eps)$ has error below $\eps/2$, and its hypothesis holds for $r\ge C_G\eps$ when $\eps\le\varphi_0/\pi$. For $r$ up to $\tilde r_1=\max\{C_G\eps,\frac\eps2(1+\frac1u)\}$, a multiple of $\eps$ that depends on $\alpha$, the parametric bound and Theorem~\ref{thm:est} at $\tilde r_1$ (monotonicity covers the smaller radii) give $\ln n^\ast\asymp\ln(1/\eps)$. For $r$ from there to $r_2=\varphi_0/(2\pi\eps)$, Theorem~\ref{thm:lower} gives $\ln n^\ast\ge c_\alpha\frac r\eps\ln\frac e{r\eps}$ because $k'\ge\frac{2\varphi_0}\pi\cdot\frac r\eps$, and Theorem~\ref{thm:est} gives the same order from above, its term $2h_0\sqrt{o_0}$ being at most a multiple of $r/\eps$ because $r\eps\le\varphi_0/(2\pi)$. Beyond $r_2$, monotonicity and Theorem~\ref{thm:lower} at $r_2$ give the lower bound $0.75\varphi_0^2\eps^{-2}$, and Proposition~\ref{prop:unrestricted}, with its constants made explicit, gives the upper bound $5\varphi_0^2\eps^{-2}$.
+\end{proof}
+
+On the logarithmic axes of Figure~\ref{fig:regimes}, the order $\Psi_\eps(r)$ of Theorem~\ref{thm:radius} is flat at the parametric value $\ln(1/\eps)$ up to $r=\eps$, so shifts of size at most $\eps$ cost no more than a constant factor in the exponent. Between $\eps$ and $1/\eps$ the order rises with slope $1-1/\ln(e/(r\eps))$ in $\ln r$, which is close to one near $r=\eps$ and falls to zero at $r=1/\eps$, where the middle formula equals $\eps^{-2}$. From $r=1/\eps$ on the order stays at the order $\eps^{-2}$ of unrestricted shifts, so that shifts larger than $1/\eps$ make estimation no harder up to constants depending on $\alpha$.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.72\linewidth,height=4.6cm,xmode=log,ymode=log,xmin=1e-5,xmax=1e5,ymin=4,ymax=6e6,
+  axis lines=left,tick align=outside,xlabel={shift radius $r$},ylabel={$\ln n^\ast$},
+  xtick={1e-3,1e3},xticklabels={$\eps$,$1/\eps$},ytick=\empty,
+  tick label style={font=\small},label style={font=\small},clip=false]
+\addplot[color={rgb,255:red,0;green,114;blue,178},line width=1pt,domain=1e-5:1e-3] {14.8};
+\addplot[color={rgb,255:red,0;green,114;blue,178},line width=1pt,domain=1e-3:1e3,samples=120] {1000*x*ln(2718.28/x)};
+\addplot[color={rgb,255:red,0;green,114;blue,178},line width=1pt,domain=1e3:1e5] {1e6};
+\draw[dotted,gray] (axis cs:1e-3,4) -- (axis cs:1e-3,6e6);
+\draw[dotted,gray] (axis cs:1e3,4) -- (axis cs:1e3,6e6);
+\node[font=\small,gray!60!black] at (axis cs:1e-4,2.5e6) {I};
+\node[font=\small,gray!60!black] at (axis cs:1,2.5e6) {II};
+\node[font=\small,gray!60!black] at (axis cs:1e4,2.5e6) {III};
+\node[font=\small,anchor=south] at (axis cs:1e-4,17) {$\ln(1/\eps)$};
+\node[font=\small,anchor=north west] at (axis cs:0.3,900) {$\frac r\eps\ln\frac e{r\eps}$};
+\node[font=\small,anchor=north] at (axis cs:1e4,8e5) {$\eps^{-2}$};
+\end{axis}
+\end{tikzpicture}
+\caption{Schematic of the order $\Psi_\eps(r)$ of the exponent $\ln n^\ast(\eps;r)$ in Theorem~\ref{thm:radius} against the shift radius $r$, on logarithmic axes. Dotted lines at $r=\eps$ and $r=1/\eps$ bound the regimes I, II and III, and each piece is labelled with its order from~\eqref{eq:main}. Constants depending on $\alpha$ are omitted, and piece I is drawn at the level where piece II starts.}
+\label{fig:regimes}
+\end{figure}
+
+The numerical plot in Figure~\ref{fig:radius} of Appendix~\ref{app:num} checks the three regimes on the explicit bounds at $\alpha=0.25$ and $\eps=0.01$, where $r_1$ is the least radius that satisfies~\eqref{eq:radius} at the gap $\eps-2\gamma(\eps)$; the proof uses the sufficient radius $C_G\eps$ in place of $r_1$. The Fourier estimator for unrestricted shifts uses frequencies up to about $2\varphi_0/\eps$ and the Hermite estimator a polynomial of degree about $r$ times that. At $r=r_2$, which is of order $1/\eps$, both exponents are of order $\eps^{-2}$. At the other end, for $\eps\le2\sqrt\alpha$ the sample mean attains error below $\eps/2$ from $24/(c^2\eps^2)$ observations whenever $r\le(1-c)\eps/(2\alpha)$ with $c\in(0,1)$ fixed (Appendix~\ref{app:sec5}), so the first regime of Theorem~\ref{thm:radius} extends to $r$ of order $\eps/\alpha$. None of these upper bounds needs $r$. Given $n$ observations, it suffices to run the estimator of Proposition~\ref{prop:unrestricted} when its explicit sample size is at most $n$, and otherwise Algorithm~\ref{alg:tournament} for the largest grid radius whose explicit sample size is at most $n$. This rule attains Corollary~\ref{cor:sharp} and the upper bound of Theorem~\ref{thm:radius} without knowing $r$ (Proposition~\ref{prop:adapt}).
+
+\section{Discussion and open problems}\label{sec:disc}
+
+The exponent of Gaussian location estimation under bounded mean shifts is now known to two terms at every fixed radius and, for small $\eps$, up to explicit factors that depend on $\alpha$ at every radius, and estimators that do not know the radius attain the upper bounds. In both results the exponent up to radii of order $1/\eps$ is set by the matching degree of Theorem~\ref{thm:match}. The explicit bounds are informative at moderate $\eps$ as well: at $\alpha=0.25$ and $r=1$, the lower bound exceeds the parametric bound for $\eps$ up to $0.20$, and the upper bound lies below $4\varphi_0^2/\eps^2$ for $\eps$ up to $0.095$ (Appendix~\ref{app:num}). The following three problems remain open, each at a point where the present proofs stop.
+
+First, the constant at radii of order $1/\eps$ remains open. At $r=s\varphi_0/\eps$ the lower bound of Theorem~\ref{thm:lower} reaches $(1.75-o(1))\varphi_0^2/\eps^2$ at $s=0.73$, and by monotonicity at every larger radius, against the upper bound $(4+o(1))\varphi_0^2/\eps^2$ of Proposition~\ref{prop:unrestricted} for unrestricted shifts, whose matching lower constant has not been established. On the upper side the obstacle is the variance of the Hermite statistic at the edge of the window, the term $2h\sqrt o$ of Lemma~\ref{lem:witness}. Tapering the witness by $e^{-cy^2}$ (Proposition~\ref{prop:taper} in Appendix~\ref{app:extra}) brings the gap at a fixed radius from $2r\sqrt k$ to $\sqrt2\,r\sqrt k+O(\ln\frac1\eps)$ and places the constant at $r=0.73\varphi_0/\eps$ in $[1.75,2.92]$. The lower bound controls the chi-square distance through the uncontaminated component alone, which costs the factor $e^{r^2/2}$ of Lemma~\ref{lem:tail}, and closing the gap would need a pair whose difference is weighted by the contaminated components.
+
+Second, it remains open whether the middle regime keeps its order without the noise variance, with $\ln n^\ast\asymp_{\alpha,\sigma_+}\Psi_\eps(r)$ on $\eps\le r\le1/\eps$ when only an upper bound $\sigma_+$ on the noise level is known, as Theorem~\ref{thm:radius} gives with the variance. Under bounded means the variance is learnable only at a $(\ln\ln n/\ln n)^2$ rate in squared error \citep{Kot24}. At a fixed radius $\sigma_+$ suffices. With $\sigma\in[0,\sigma_+]$ unknown, Proposition~\ref{prop:unkvar} gives $\ln n^\ast=k\ln\frac{4k\sigma_+^2}{er^2}+O(\sqrt k+\ln\frac1\eps)$ with constants that depend on $r$, because extra Gaussian noise multiplies a sinusoid by a positive factor, so a location test built from a truncated sinusoid keeps the sign of its margin under any error in the variance. The lower bounds are unchanged, and the sample mean still gives $\ln n=O_{\alpha,\sigma_+}(\ln\frac1\eps)$ for $r\le\eps$. At every radius a test on the phase of the characteristic function gives $\ln n\le4\sigma_+^2\varphi_0^2/\eps^2+O(\ln\frac1\eps)$, the order of the Fourier estimator of \citet[Theorem~5.5]{KG25}, which adapts to an unknown contamination level and variance.
+
+Third, in dimension $d$ it remains open whether the remainder of the two-term expansion at a fixed radius must grow linearly in $d$ once $d$ exceeds the order $\sqrt k/\ln k$. The order is known: $\ln n^\ast_d\asymp_\alpha\Psi_\eps(r)+\ln d$ for $\eps\le\eps_\alpha$, uniformly in $d$ (Proposition~\ref{prop:dimorder}), so the dimension adds $\ln d$ to the three regimes of Theorem~\ref{thm:radius}. At a fixed radius the terms of the display of Proposition~\ref{prop:lift} that grow with $d$ are at most $(d-1)\ln(o_0+d)+6\ln(d+1)$, so the two-term expansion holds uniformly over $d\le c\sqrt k/\ln k$ for every fixed $c$, and $\eps\ln n^\ast_d/\ln(1/\eps)\to2r\varphi_0$ uniformly over $d=o(1/\eps)$. The lower bound grows only as $\ln d$, while at the centre of the window the second moment of the radial statistic exceeds its one-dimensional value by the factor $\prod_{j\le m}(2j+d)/(2j+1)$ for $o=2m+1$, so beyond that range a remainder of order $\ln d$ would need a different statistic.
+
+\paragraph{Use of AI tools.} Large language models assisted with developing and checking proofs, with the numerical checks and with editing, and the authors are responsible for all content.
+
+\begin{thebibliography}{9}
+\bibitem[Anderson(1955)]{And55} T.~W. Anderson. The integral of a symmetric unimodal function over a symmetric convex set and some probability inequalities. \emph{Proceedings of the American Mathematical Society}, 6:170--176, 1955. doi:10.1090/S0002-9939-1955-0069229-1.
+\bibitem[Carpentier et~al.(2021)Carpentier, Delattre, Roquain, and Verzelen]{CDRV21} Alexandra Carpentier, Sylvain Delattre, Etienne Roquain and Nicolas Verzelen. Estimating minimum effect with outlier selection. \emph{The Annals of Statistics}, 49(1):272--294, 2021. doi:10.1214/20-AOS1956. arXiv:1809.08330 (section, lemma and display numbers are those of the arXiv version).
+\bibitem[Cai and Jin(2010)]{CJ10} T.~Tony Cai and Jiashun Jin. Optimal rates of convergence for estimating the null density and proportion of nonnull effects in large-scale multiple testing. \emph{The Annals of Statistics}, 38(1):100--145, 2010. doi:10.1214/09-AOS696.
+\bibitem[Cai and Low(2011)]{CL11} T.~Tony Cai and Mark~G. Low. Testing composite hypotheses, Hermite polynomials and optimal estimation of a nonsmooth functional. \emph{The Annals of Statistics}, 39(2):1012--1041, 2011. doi:10.1214/10-AOS849.
+\bibitem[Chao and Dobriban(2023)]{ChD23} Patrick Chao and Edgar Dobriban. Minimax statistical estimation under Wasserstein contamination. arXiv:2308.01853v3, 2023 (version of November 2025).
+\bibitem[Chen et~al.(2018)Chen, Gao, and Ren]{CGR18} Mengjie Chen, Chao Gao and Zhao Ren. Robust covariance and scatter matrix estimation under Huber's contamination model. \emph{The Annals of Statistics}, 46(5):1932--1960, 2018. doi:10.1214/17-AOS1607. arXiv:1506.00691 (theorem numbers are those of the arXiv version).
+\bibitem[Collier and Dalalyan(2019)]{CD19} Olivier Collier and Arnak~S. Dalalyan. Multidimensional linear functional estimation in sparse Gaussian models and robust estimation of the mean. \emph{Electronic Journal of Statistics}, 13(2):2830--2864, 2019. doi:10.1214/19-EJS1590.
+\bibitem[Diakonikolas et~al.(2026a)Diakonikolas, Gao, Iakovidis, Kane, Liu, and Pittas]{DGIKLP26} Ilias Diakonikolas, Jingyi Gao, Giannis Iakovidis, Daniel~M. Kane, Sihan Liu and Thanasis Pittas. A quasi-polynomial time mean estimator under mean-shift contamination with unknown covariance. In \emph{Conference on Learning Theory}, volume 336 of \emph{Proceedings of Machine Learning Research}, pages 1902--1937. PMLR, 2026.
+\bibitem[Diakonikolas et~al.(2025)Diakonikolas, Iakovidis, Kane, and Pittas]{DIKP25} Ilias Diakonikolas, Giannis Iakovidis, Daniel~M. Kane and Thanasis Pittas. Efficient multivariate robust mean estimation under mean-shift contamination. In \emph{International Conference on Machine Learning}, volume 267 of \emph{Proceedings of Machine Learning Research}, pages 13570--13600. PMLR, 2025. arXiv:2502.14772.
+\bibitem[Diakonikolas et~al.(2026b)Diakonikolas, Iakovidis, Kane, and Liu]{DIKL26} Ilias Diakonikolas, Giannis Iakovidis, Daniel~M. Kane and Sihan Liu. Sample complexity bounds for robust mean estimation with mean-shift contamination. In \emph{International Conference on Machine Learning}, volume 306 of \emph{Proceedings of Machine Learning Research}, pages 24702--24723. PMLR, 2026. arXiv:2602.22130.
+\bibitem[Efron(2004)]{Efr04} Bradley Efron. Large-scale simultaneous hypothesis testing: the choice of a null hypothesis. \emph{Journal of the American Statistical Association}, 99(465):96--104, 2004. doi:10.1198/016214504000000089.
+\bibitem[Harris(1996)]{Har96} Lawrence~A. Harris. Bernstein's polynomial inequalities and functional analysis. \emph{Irish Mathematical Society Bulletin}, 36:19--33, 1996. doi:10.33232/bims.0036.19.33.
+\bibitem[Huber(1964)]{Hub64} Peter~J. Huber. Robust estimation of a location parameter. \emph{The Annals of Mathematical Statistics}, 35(1):73--101, 1964. doi:10.1214/aoms/1177703732.
+\bibitem[Jung(1901)]{Jun01} Heinrich Jung. Ueber die kleinste Kugel, die eine r\"aumliche Figur einschliesst. \emph{Journal f\"ur die reine und angewandte Mathematik}, 123:241--257, 1901. doi:10.1515/crll.1901.123.241.
+\bibitem[Kalavasis et~al.(2026)Kalavasis, Kothari, Li, and Zampetakis]{KKLZ26} Alkis Kalavasis, Pravesh~K. Kothari, Shuchen Li and Manolis Zampetakis. Learning mixture models via efficient high-dimensional sparse Fourier transforms. arXiv:2601.05157v2, 2026; a version with the same title appeared in the Proceedings of the 58th Annual ACM Symposium on Theory of Computing, 2026 (doi:10.1145/3798129.3800903), and the statements are cited as numbered in the arXiv version.
+\bibitem[Kotekal(2024)]{Kot24} Subhodh Kotekal. Variance estimation in compound decision theory under boundedness. In \emph{Advances in Neural Information Processing Systems 37 (NeurIPS 2024)}, pages 91983--92011, 2024. doi:10.52202/079017-2919.
+\bibitem[Kotekal and Gao(2025)]{KG25} Subhodh Kotekal and Chao Gao. Optimal estimation of the null distribution in large-scale inference. \emph{IEEE Transactions on Information Theory}, 71(3):2075--2103, 2025. doi:10.1109/TIT.2025.3529457. arXiv:2401.06350 (theorem and equation numbers are those of arXiv version 2).
+\bibitem[Li(2023)]{Li23} Shuchen Li. Robust mean estimation against oblivious adversaries. Master's thesis, Carnegie Mellon University, technical report CMU-CS-23-146, December 2023.
+\bibitem[Markov(1916)]{Mar16} W.~Markoff. \"Uber Polynome, die in einem gegebenen Intervalle m\"oglichst wenig von Null abweichen. \emph{Mathematische Annalen}, 77:213--258, 1916. Translated by J.~Grossmann. doi:10.1007/BF01456902. Russian original 1892.
+\bibitem[Olver et~al.(2026)]{DLMF} F.~W.~J. Olver, A.~B. Olde~Daalhuis, D.~W. Lozier, B.~I. Schneider, R.~F. Boisvert, C.~W. Clark, B.~R. Miller, B.~V. Saunders, H.~S. Cohl and M.~A. McClain, eds. \emph{NIST Digital Library of Mathematical Functions}. Release 1.2.9 of 15 December 2026. \url{https://dlmf.nist.gov/}.
+\bibitem[Polyanskiy and Wu(2025)]{PW25} Yury Polyanskiy and Yihong Wu. \emph{Information Theory: From Coding to Learning}. Cambridge University Press, 2025. doi:10.1017/9781108966351. Locators refer to the pre-publication export of 16 August 2024.
+\bibitem[Pittas and Pensia(2025)]{PP24} Thanasis Pittas and Ankit Pensia. Optimal robust estimation under local and global corruptions: stronger adversary and smaller error. In \emph{Conference on Learning Theory}, volume 291 of \emph{Proceedings of Machine Learning Research}, pages 4596--4639. PMLR, 2025. arXiv:2410.17230.
+\bibitem[Ransford(1995)]{Ran95} Thomas Ransford. \emph{Potential Theory in the Complex Plane}. London Mathematical Society Student Texts 28. Cambridge University Press, 1995. doi:10.1017/CBO9780511623776.
+\bibitem[van~der Corput and Schaake(1935)]{vdCS35} J.~G. van~der Corput and G. Schaake. Ungleichungen f\"ur Polynome und trigonometrische Polynome. \emph{Compositio Mathematica}, 2:321--361, 1935.
+\bibitem[van~der Corput and Schaake(1936)]{vdCS36} J.~G. van~der Corput and G. Schaake. Berichtigung zu: Ungleichungen f\"ur Polynome und trigonometrische Polynome. \emph{Compositio Mathematica}, 3:128, 1936.
+\bibitem[Wang et~al.(2026)Wang, Chai, and Gao]{WCG26} Qiaosen Wang, Shuwen Chai and Chao Gao. Adaptive confidence intervals in Efron's Gaussian two-groups model. arXiv:2604.26992, 2026.
+\bibitem[Wu and Yang(2019)]{WY19} Yihong Wu and Pengkun Yang. Chebyshev polynomials, moment matching, and optimal estimation of the unseen. \emph{The Annals of Statistics}, 47(2):857--883, 2019. doi:10.1214/17-AOS1665. arXiv:1504.01227v2.
+\bibitem[Wu and Yang(2020)]{WY20} Yihong Wu and Pengkun Yang. Optimal estimation of Gaussian mixtures via denoised method of moments. \emph{The Annals of Statistics}, 48(4):1981--2007, 2020. doi:10.1214/19-AOS1873. Supplement: doi:10.1214/19-AOS1873SUPP. arXiv:1807.07237v2.
+\end{thebibliography}
+
+\appendix
+\section{Proofs for Section~\ref{sec:model}}\label{app:sec2}
+
+\begin{proof}[Proof of Lemma~\ref{lem:dual}]
+The moment vectors $(\int y^j\,dG)_{j\ \mathrm{odd}\le o}$ of probability measures on $[-h,h]$ form the convex hull $\mathcal K$ of the compact moment curve $\{(t^j)_j:t\in[-h,h]\}$, which is compact (Carath\'eodory) and convex. A point $m$ lies in $\mathcal K$ if and only if $\langle a,m\rangle\le\max_{t\in[-h,h]}\sum_ja_jt^j$ for every vector $a$, by the separating hyperplane theorem. For $m_j=\frac{1-\alpha}\alpha(\eps/2)^j$ and $p(y)=\sum_ja_jy^j$ this says $\frac{1-\alpha}\alpha\,p(\eps/2)\le\max_{[-h,h]}p$; writing $p(y)=P(y/h)$ with $P$ odd and noting $\max P=\max|P|$ for odd $P$ gives the condition of the lemma, since $\eps/(2h)=\sin\theta$.
+\end{proof}
+
+\paragraph{A second proof of Lemma~\ref{lem:extremal}.} The Szeg\H{o}--van der Corput--Schaake inequality $T'^2+o^2T^2\le o^2$ for real trigonometric polynomials of degree $o$ with $|T|\le1$ \citep[Satz~8]{vdCS35}, \citep[Theorem~7]{Har96}, which the authors derive from an inequality of Szeg\H{o} in a later correction \citep{vdCS36}, gives the lemma. For $T(\vartheta)=P(\sin\vartheta)$ we have $T(0)=0$, so $\arcsin T$ is $o$-Lipschitz and $T(\theta)\le\sin(o\theta)$ for $o\theta\le\pi/2$.
+
+\begin{proof}[Proof of the outer inequalities of Proposition~\ref{prop:strict}]
+In the strict model the uncontaminated component of $y=x-\eps/2$ is centred at $\mp\eps/2$ and a contaminated component at $\mp\eps/2+s$ with $|s|\le r$, so the contaminated positions lie in $[-r-\eps/2,r-\eps/2]$ under $\mu=0$ and in $[-r+\eps/2,r+\eps/2]$ under $\mu=\eps$. A pair that is matchable in the strict model is matchable in the common-window model with window $h=r+\eps/2$, so $k^{\rm strict}_{\max}\le o^\ast(\kappa)+1=k_{\max}$. Conversely, a matching pair for the window $h'=r-\eps/2$ has $G_0$ supported on $[-h',h']=[-r+\eps/2,r-\eps/2]$, contained in the contaminated positions of both hypotheses, and so is admissible in the strict model, which gives $k^{\rm strict}_{\max}\ge o^\ast(\kappa')+1=k'$ with $\kappa'=\varphi_0/\arcsin\frac{\eps}{2h'}$. Finally $\kappa-\kappa'=\varphi_0(1/\theta-1/\theta')\to2\varphi_0<\pi$ as $\eps/r\to0$, because $1/\theta=2r/\eps+1+O(\eps/r)$ and $1/\theta'=2r/\eps-1+O(\eps/r)$, so the two models differ by $O(1)$ in the degree. When $\kappa-\kappa'<4$ and $\kappa'\ge1$, the odd integer $o^\ast(\kappa)-4$ lies below $\kappa'$, so $o^\ast(\kappa')\ge o^\ast(\kappa)-4$ and $k_{\max}-4\le k'\le k_{\max}$.
+
+The difference is $\kappa-\kappa'=\varphi_0\,g(\eps/r)$ with $g(x)=1/\arcsin z-1/\arcsin z'$, $z=\frac x{2+x}=\sin\theta$ and $z'=\frac x{2-x}=\sin\theta'$, a function that does not depend on $\alpha$ and tends to $2$ as $x\to0$. We show that $g<8/\pi$ on $(0,1]$, which gives $\kappa-\kappa'<\frac\pi2\cdot\frac8\pi=4$ for every $\eps\le r$. Since $1/z-1/z'=2$, we have $g(x)=2-d(z)+d(z')\le2+d(z')$ with $d(t)=1/t-1/\arcsin t\ge0$, and $d(t)\le(\frac\pi2-1)\,t$ on $(0,1]$, because $\arcsin t\ge t$ and $\arcsin t-t\le(\frac\pi2-1)t^3$ (the Taylor coefficients of $\arcsin$ are positive, so $(\arcsin t-t)/t^3$ increases to $\frac\pi2-1$). Hence $g(x)\le2+(\frac\pi2-1)\frac x{2-x}<2.468$ for $x\le0.9$. For $0.9\le x\le1$ both $1/\arcsin z$ and $1/\arcsin z'$ decrease in $x$ and $z'\le1$, so $g(x)\le1/\arcsin\frac9{29}-1/\arcsin1<3.1691-0.6366<2.533$. Both bounds lie below $8/\pi=2.546$; Appendix~\ref{app:num} evaluates $g$ on a grid, where $\sup g=g(1)=2.306$. If $\kappa'<1$, then $k'=0$ and $\kappa<\kappa'+4<5$ gives $k_{\max}\le4$, so that $k_{\max}-4\le k'\le k_{\max}$ holds in that case as well.
+\end{proof}
+
+\paragraph{The exact strict degree.} For a compact set $E\subset\mathbb R$ that is a finite union of intervals, $\mu_E$ denotes its equilibrium measure, the probability measure on $E$ of least logarithmic energy \citep[Chapter~3]{Ran95}. For $E=[0,\beta]$ it is the arcsine law, $\mu_E([0,w])=\frac2\pi\arcsin\sqrt{w/\beta}$; for $E=[0,\beta]\cup[\gamma,\delta]$ it has the density
+\[
+\frac{|w-w_0|}{\pi\sqrt{|w(w-\beta)(w-\gamma)(w-\delta)|}}\quad\text{on }E,\qquad\int_\beta^\gamma\frac{(w-w_0)\,dw}{\sqrt{w(w-\beta)(\gamma-w)(\delta-w)}}=0,
+\]
+with $w_0\in(\beta,\gamma)$ fixed by the second condition (a classical formula, used below only to evaluate $x_o$). Put $a=r+\eps/2$ and $b=r-\eps/2$, so that the contaminated positions of the strict model are $[-a,b]$ under $\mu=0$.
+
+\begin{proposition}\label{prop:strictexact}
+Let $\eps\le r$ and, for odd $o$, let $\Lambda_o$ be the supremum of $P(\eps/2)$ over odd polynomials $P$ of degree at most $o$ with $P\le1$ on $[0,b]$ and $P\ge-1$ on $[0,a]$.
+\begin{enumerate}
+\item[(a)] Degree $o$ is matchable in the strict model if and only if $\Lambda_o\le u$, and then degree $o+1$ is matchable too.
+\item[(b)] Let $E_o=[0,b^2]$ if $o\equiv1\pmod4$, $E_o=[0,a^2]$ if $o\equiv3\pmod 4$ and $a\cos\frac\pi o\le b$, and $E_o=[0,b^2]\cup[c_o^2,a^2]$ otherwise, where $c_o\in(b,a)$ is the unique number with $\mu_{E_o}([c_o^2,a^2])=2/o$. Put $x_o=\frac{o\pi}2\,\mu_{E_o}([0,\eps^2/4])$. Then $\Lambda_o=\sin x_o$ if $x_o\le\pi/2$ and $\Lambda_o=1$ otherwise, so degree $o$ is matchable if and only if $x_o\le\varphi_0$. In the first two cases $x_o=o\arcsin\frac\eps{2b}$ and $x_o=o\theta$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+\emph{Step~1 (reduction).} The reflection $R$ maps the contaminated positions $[-b,a]$ under $\mu=\eps$ onto those under $\mu=0$, $[-a,b]$, so replacing $(G_0,G_1)$ by $(G_0',RG_0')$ with $G_0'=\frac12(G_0+RG_1)$ keeps a strict matching pair, as in Section~\ref{sec:model}. The odd moments then require $\int y^j\,dG_0'=(\eps/2)^j/u$, and the separating hyperplane argument of Lemma~\ref{lem:dual} on $[-a,b]$, with $\max_{[-a,b]}p=\max\{\max_{[0,b]}p,\max_{[0,a]}(-p)\}$ for odd $p$, gives~(a).
+
+\emph{Step~2 (Chebyshev cases).} The admissible set $\mathcal F_o$ of~(a) contains the odd $P$ with $|P|\le1$ on $[0,a]$ and lies in those with $|P|\le1$ on $[0,b]$, so Lemma~\ref{lem:extremal} on the windows $a$ and $b$ gives $\sin(o\theta)\le\Lambda_o\le\sin(o\theta')$ with $\theta'=\arcsin\frac\eps{2b}$ when $o\theta'\le\pi/2$. If $o\equiv1\pmod4$, $T_o(y/b)$ lies in $\mathcal F_o$, since $T_o\ge1$ on $[1,\infty)$, and equals $\sin(o\theta')$ at $\eps/2$; if $o\theta'>\pi/2$, $T_o(\beta y/b)$ with $\beta=\sin\frac\pi{2o}/\sin\theta'$ lies in $\mathcal F_o$ and equals $1$ there. If $o\equiv3\pmod4$ and $a\cos\frac\pi o\le b$, every point where $q_a=-T_o(\cdot/a)$ equals $+1$ in $[0,a]$ lies in $[0,b]$, so the root count of Lemma~\ref{lem:extremal} applies to $q_a-P$ for every $P\in\mathcal F_o$ and gives $\Lambda_o=\sin(o\theta)$ when $o\theta\le\pi/2$; otherwise $-T_o(\beta y/a)$ with $\beta=\sin\frac\pi{2o}/\sin\theta$ gives $\Lambda_o=1$. In both cases $x_o$ is as stated, because $\mu_{[0,\beta]}([0,w])=\frac2\pi\arcsin\sqrt{w/\beta}$.
+
+\emph{Step~3 (maximizers in the remaining case).} Let $o\equiv3\pmod4$, $m=\frac{o+1}2$, and $a\cos\frac\pi o>b$. For $t\in(0,b]$ let $\Lambda(t)$ be the supremum of $P(t)$ over $\mathcal F_o$; it is attained, $\mathcal F_o$ being compact, and $\Lambda(t)<1$ for small $t$ by the inequality of V.~A. Markov \citep{Mar16} for the first derivative. If $P\in\mathcal F_o$ and $\lambda\in(0,1]$, then $P(\lambda\,\cdot)\in\mathcal F_o$, so a maximizer $P^\ast$ at $t$ satisfies $P^\ast\le P^\ast(t)$ on $[0,t]$. Let $\Lambda(t)<1$. The sets $A_+=\{y\in[0,b]:P^\ast(y)=1\}$ and $A_-=\{y\in[0,a]:P^\ast(y)=-1\}$ are finite, and $A_+$ misses $(0,t]$. Label $t$ and the points of $A_-$ by $\mathrm B$ and those of $A_+$ by $\mathrm T$, in increasing order. If the label changes at most $m-1$ times, a polynomial $S$ of degree at most $m-1$ with simple roots at the squares of points between the changes makes $h(y)=yS(y^2)$ positive at the $\mathrm B$ points and negative at the $\mathrm T$ points, and $P^\ast+\delta h\in\mathcal F_o$ exceeds $P^\ast$ at $t$ for small $\delta>0$, a contradiction. So there are $t<y_1<\dots<y_m$ with $y_i\in A_+$ for odd $i$ and $y_i\in A_-$ for even $i$. Since $P^{\ast\prime}$ is even of degree at most $o-1$, it has at most $m-1$ positive zeros, and every $y_i$ is one of them unless $y_i=b$ ($i$ odd) or $y_i=a$ ($i$ even). If $y_{m-1}<b$, or if $y_{m-1}=b$ is a zero of $P^{\ast\prime}$, the count gives $y_m=a$ and monotonicity of $P^\ast$ between the $y_i$, so $|P^\ast|\le1$ on $[-a,a]$ with $o+1$ alternation points; then $P^\ast=-T_o(\cdot/a)$ by the classical characterization of Chebyshev polynomials, whose largest point with value $1$ is $a\cos\frac\pi o>b$, a contradiction. So $y_{m-1}=b$ with $P^{\ast\prime}(b)>0$; if $y_m<a$, then $y_1,\dots,y_{m-2},y_m$ are the $m-1$ zeros and, with $y_0:=0$, $P^\ast$ is strictly monotone on $[y_{m-2},y_m]\ni b$, impossible since $P^\ast(y_{m-2})\le0<1=P^\ast(b)$ and $P^\ast(y_m)=-1$. Hence $y_m=a$, and the last zero of $P^{\ast\prime}$ is a maximum $\xi\in(b,a)$ with $P^\ast(\xi)>1$: $P^\ast$ is strictly monotone on $[0,y_1],[y_1,y_2],\dots,[y_{m-2},\xi],[\xi,\infty)$. Let $c\in(\xi,a)$ be the point with $P^\ast(c)=1$.
+
+\emph{Step~4 (inverse image).} Write $P^\ast(y)=yS(y^2)$ and $Q(w)=2wS(w)^2-1$, a polynomial of degree $o$ with $Q(y^2)=2P^\ast(y)^2-1$. By the monotone pieces, for each $\tau\in(-1,1)$ the equation $Q(w)=\tau$ has one root in $(0,y_1^2)$, two in each of the $m-2$ pieces of $[y_1^2,b^2]$, none in $(b^2,c^2)$, two in $(c^2,a^2)$ and none beyond, that is, $o$ roots in $E=[0,b^2]\cup[c^2,a^2]$; and $Q<-1$ on $(-\infty,0)$, since the $m-1$ roots of $S$ are the squares of the positive roots of $P^\ast$. So $Q^{-1}([-1,1])=E$.
+
+\emph{Step~5 (equilibrium measure).} Let $\nu$ be the arcsine law on $[-1,1]$, whose logarithmic potential is constant there, and let $\mu$ put mass $\nu(B)/o$ on the preimage of $B$ in each of the $o$ monotone pieces of $Q$ on $E$. The roots $x_j(\tau)$ of $Q=\tau$ satisfy $\prod_j|z-x_j(\tau)|=|Q(z)-\tau|/|q|$, with $q$ the leading coefficient of $Q$, so the logarithmic potential of $\mu$ is $\frac1o\int\ln|Q(z)-\tau|\,d\nu(\tau)-\frac1o\ln|q|$, constant on $E$; hence $\mu=\mu_E$ by Frostman's theorem and the uniqueness of the equilibrium measure \citep[Theorems~3.3.4 and~3.7.6]{Ran95}. Since $Q$ runs $1\to-1\to1$ on $[c^2,a^2]$, $\mu_E([c^2,a^2])=2/o$; on $[0,y_1^2]$, where $Q$ increases from $-1$ to $1$, $\mu_E([0,w])=\arccos(-Q(w))/(o\pi)$, that is, $P^\ast(\sqrt w)=\sin(\frac{o\pi}2\mu_E([0,w]))$.
+
+\emph{Step~6 (the value).} As $c$ grows, $E_c=[0,b^2]\cup[c^2,a^2]$ shrinks and the harmonic measure at infinity of the fixed set $F=[0,b^2]$ grows strictly. Indeed $\mu_{E}=\omega(\infty,\cdot,\overline{\mathbb C}\setminus E)$ \citep[Theorem~4.3.14]{Ran95}; for $c<c'$, the function $\omega_{c'}(\cdot,F)-\omega_c(\cdot,F)$ is harmonic on $\overline{\mathbb C}\setminus E_c$, has boundary values $0$ on $E_{c'}$ and $\omega_{c'}(\cdot,F)>0$ on $[c^2,c'^2)$, all boundary points being regular, so it is positive at $\infty$ by the maximum principle. Hence $c\mapsto\mu_{E_c}([c^2,a^2])$ is strictly decreasing and $c=c_o$. The polynomial $Q$ is determined on $[0,y_1^2]$ by $E_{c_o}$, hence everywhere, so all maximizers with $\Lambda(t)<1$ are one polynomial $P_B$, whose first point with value $1$ is $z_1=y_1$ with $\mu_E([0,z_1^2])=1/o$; in particular $t<z_1$ whenever $\Lambda(t)<1$. The function $\Lambda$ is continuous, since $\mathcal F_o$ is a bounded set of polynomials of bounded degree and hence uniformly Lipschitz on $[0,b]$. Let $t_0=\sup\{t:\Lambda(t)<1\}$, so $t_0\le z_1$. If $t_0<z_1$, then $\Lambda(t_0)=\lim_{t\uparrow t_0}P_B(t)=P_B(t_0)<1$, and by continuity $\Lambda<1$ on a neighbourhood of $t_0$, a contradiction. Hence $\Lambda(t)<1$ for all $t<z_1$, and for such $t$, $\Lambda(t)=P_B(t)=\sin(\frac{o\pi}2\mu_E([0,t^2]))$; for $t\ge z_1$, $P_B(z_1y/t)\in\mathcal F_o$ equals $1$ at $t$, so $\Lambda(t)=1$. With $t=\eps/2$ this is~(b).
+\end{proof}
+
+\begin{proof}[Proof of the remaining claims of Proposition~\ref{prop:strict}]
+Matchability is monotone in the degree. If $\kappa'<1$, degree $1$ is not matchable ($x_1=\theta'>\varphi_0$), so $k^{\rm strict}_{\max}=0=k'$. Otherwise $o'$ is matchable, since $\Lambda_{o'}\le\sin(o'\theta')\le u$, and $o'+1=k'$ by~(a). If $k'\equiv0\pmod4$, then $o'+2\equiv1\pmod4$ and $(o'+2)\theta'>\varphi_0$, so degree $o'+2$ is not matchable and $k^{\rm strict}_{\max}=k'$. If $k'\equiv2\pmod4$, degree $o'+4\equiv1\pmod4$ is not matchable, so $k^{\rm strict}_{\max}\in\{k',k'+2\}$, with $k'+2$ exactly when $x_{k'+1}\le\varphi_0$; under $\cos\frac\pi{k'+1}\le\frac{2r-\eps}{2r+\eps}$, that is $a\cos\frac\pi{k'+1}\le b$, this reads $(k'+1)\theta\le\varphi_0$, that is $k'+1\le\kappa$.
+\end{proof}
+
+
+
+\section{Proofs for Section~\ref{sec:est}}\label{app:sec4}
+
+\begin{proof}[Proof of Lemma~\ref{lem:witness}]
+\emph{Part~(a).} The generating function $\sum_j\He_j(x)z^j/j!=e^{xz-z^2/2}$ gives
+\[
+\E\,e^{(t+g)z-z^2/2}=e^{tz},\qquad \E\Bigl[e^{(t+g)z-z^2/2}\,e^{(t+g)w-w^2/2}\Bigr]=e^{t(z+w)+zw},
+\]
+so $\E\He_j(t+g)=t^j$, and comparing coefficients of $z^iw^j$ in the second identity gives
+\[
+\E[\He_i(t+g)\He_j(t+g)]=i!\,j!\,[z^iw^j]\,e^{t(z+w)+zw}=\sum_m\binom im\binom jm m!\,t^{i+j-2m}.
+\]
+Summing against $b_ib_j$ and using $q^{(m)}(t)=\sum_ib_i\binom im m!\,t^{i-m}$ gives the second identity.
+
+\emph{Part~(b).} The first claim is the definition. For the second, $\sin\psi=\cos(\pi/2-\psi)$ gives $T_o(\sin\psi)=\cos(o\pi/2-o\psi)=\sin(o\pi/2)\sin(o\psi)$ for odd $o$, and $\sin(o\pi/2)=(-1)^{(o-1)/2}$; take $\psi=\theta$ for $q_o(\eps/2)$. For the derivatives, $y=T_o$ satisfies $(1-x^2)y''-xy'+o^2y=0$, and differentiating $m$ times gives $(1-x^2)y^{(m+2)}-(2m+1)xy^{(m+1)}+(o^2-m^2)y^{(m)}=0$; at $x=1$ this reads $T_o^{(m+1)}(1)=\frac{o^2-m^2}{2m+1}T_o^{(m)}(1)$, and $T_o(1)=1$. For the maximum of the variance we show $|T_n^{(m)}(x)|\le T_n^{(m)}(1)$ on $[-1,1]$ for all $n,m$ by induction on $m$; the case $m=0$ is $|T_n|\le1$. From $T_n(\cos\vartheta)=\cos n\vartheta$ we get $T_n'(\cos\vartheta)=n\sin(n\vartheta)/\sin\vartheta$, and the Dirichlet kernel identity $\sin(n\vartheta)/\sin\vartheta=1+2\sum_{k=1}^{(n-1)/2}\cos2k\vartheta$ for odd $n$ and $2\sum_{k=1}^{n/2}\cos(2k-1)\vartheta$ for even $n$ shows that $T_n'$ is a combination of $T_j$, $j<n$, with nonnegative coefficients; differentiating $m-1$ more times and applying the induction hypothesis to each $T_j$ gives the claim. Since $q_o^{(m)}(y)=\pm h^{-m}T_o^{(m)}(y/h)$, the maximum of $\sum_mq_o^{(m)}(y)^2/m!$ over $[-h,h]$ is attained at $y=\pm h$ and equals $V_o$.
+
+For the bound on $V_o$ write $t_m=T_o^{(m)}(1)^2/(m!\,h^{2m})$. The product formula at $m=o$ gives $T_o^{(o)}(1)=o!\,(2o-1)!/((o-1)!\,(2o-1)!!)=2^{o-1}o!$, so $t_o=4^{o-1}o!/h^{2o}$, and for $1\le i\le o$ it gives
+\[
+\frac{t_{o-i}}{t_{o-i+1}}=\frac{(o-i+1)\,h^2(2o-2i+1)^2}{i^2(2o-i)^2}\le\frac{oh^2}{i^2},
+\]
+because $o-i+1\le o$ and $2o-2i+1\le2o-i$. Hence $t_{o-j}\le t_o(oh^2)^j/(j!)^2$, and $V_o\le t_o\sum_{j\ge0}(oh^2)^j/(j!)^2=t_oI_0(2h\sqrt o)$. Finally $I_0(x)\le e^x$ and Stirling's bound $o!\le e\sqrt o\,(o/e)^o$ give the logarithmic form.
+\end{proof}
+
+\paragraph{The rate of the test.} Let $o^\ast$ be the largest odd integer at most $\kappa$, $o=o^\ast+4$ and $k=o^\ast+1$, and assume $\kappa\ge1$ and $\varphi_0+4\theta\le\pi/2$. Since $o\theta\in(\varphi_0+2\theta,\varphi_0+4\theta]$, concavity of the sine gives $\sin(o\theta)-u\ge\sin(\varphi_0+2\theta)-\sin\varphi_0\ge2\theta\cos(\varphi_0+4\theta)$, so $\Delta_o\ge4(1-\alpha)\theta\cos(\varphi_0+4\theta)$ and, by Lemma~\ref{lem:witness},
+\[
+\ln\frac{12V_o}{\Delta_o^2}\le o\ln\frac{4o}{eh^2}+2h\sqrt o+\frac12\ln o-\ln\frac4e+\ln12+2\ln\frac1{4(1-\alpha)\theta\cos(\varphi_0+4\theta)} ,
+\]
+which equals $k\ln\frac{4k}{eh^2}+2h\sqrt k+O(\ln k)$ for fixed $\alpha$ and $h$, since $o=k+3$.
+
+\begin{lemma}[Median]\label{lem:median}
+Let $X_1,\dots,X_n$ be independent from $(1-\alpha)N(\mu,1)+\alpha Q'$ for any law $Q'$; every contaminated component of the model has this form. The sample median $M$ satisfies $\Pr(|M-\mu|>A)\le2e^{-2np_1^2}$ with $p_1=(1-\alpha)(\Phi(-\tau)-\Phi(-\tau-1))>0$.
+\end{lemma}
+
+\begin{proof}
+Since $(1-\alpha)\Phi(-\tau)=(1-\alpha)\frac{1-u}2=\frac12-\alpha$, we get $\Pr(X\le\mu-A)\le(1-\alpha)\Phi(-\tau-1)+\alpha=\frac12-p_1$. The event $M\le\mu-A$ requires at least $n/2$ observations at most $\mu-A$, which Hoeffding's inequality bounds by $e^{-2np_1^2}$. The upper tail is the same.
+\end{proof}
+
+\paragraph{Orders of the constants.} Since $\theta_1\approx\eps/(2(r+1))$ we have $\gamma=O_{\alpha,r}(\eps^2)$, $\ln L=O(\ln\frac1\eps)$ and $\Delta_\ast=\Theta_\alpha(\eps/h_0)$, which is $\Theta_{\alpha,r}(\eps)$ for a fixed radius. In fact $\gamma\le\pi^2\cos\psi_G\,\eps^2/(64\varphi_0)$ for every $r$, because $\arcsin x\le\pi x/2$ on $[0,1]$ and $\bar h/(\bar h+1)^2\le\frac14$. The orders are uniform in $r$ over the radii that satisfy~\eqref{eq:radius} and $\bar h\le\frac1{2\eps}$, for which $\frac12C_G\eps\le\bar h\le\frac1{2\eps}$ with $C_G>2.8$: since $\theta_1\ge\eps/(2(\bar h+1))$ and $\bar h/(\bar h+1)^2\ge\frac14\min\{\bar h,1/\bar h\}\ge\frac14\eps$, we get $\theta_1^2\bar h\ge\eps^3/16$ and, with $\varphi_0+4\theta_1\le2\pi$ (as $\theta_1\le\pi\eps/4$ and $\eps<1$, the latter because the radius condition gives $\bar h\ge(C_G+1)\eps/2$, so that $\bar h\le1/(2\eps)$ implies $\eps^2\le1/(C_G+1)<1$), $\gamma\ge c_\gamma\eps^3$ with $c_\gamma=\cos\psi_G/(32\pi)$, so that $\ln L\le3\ln\frac1\eps+O_\alpha(1)$. Also $h_0=r+\eps/2+\gamma\le r+r/C_G\le2r$ by the radius condition~\eqref{eq:radius}, which gives $\sin\theta_0\ge\eps/(4r)$, so that $\Delta_\ast\ge(1-\alpha)\sin(2\psi_G)\,\eps/r$ (and $\Delta_\ast\le\pi(1-\alpha)\sin(2\psi_G)\,\eps/h_0$ because $\theta_0\le\pi\eps/(4h_0)$, which gives $\Delta_\ast=\Theta_\alpha(\eps/h_0)$) and $\ln(1/\Delta_\ast)\le\ln(r/\eps)+O_\alpha(1)$, which is at most $2\ln\frac1\eps+O_\alpha(1)$ for $r\le r_2=\varphi_0/(2\pi\eps)$.
+
+\begin{lemma}[Pair test]\label{lem:pair}
+Let $i<j$, $D=\mu_j-\mu_i\ge\eps+\gamma$, and let $o$ be odd with $o\psi_D^+\le\pi/2$ and $\sin(o\psi_D^-)>u$, where $\psi_D^+=\arcsin\frac{D+\gamma}{2h_D}$ is assumed to exist. Let $Z=\frac1m\sum_{t\le m}\tilde q_o(x_t-\bar\mu_{ij})$ with $q_o$ the witness of window $h_D$. For every $\mu\in C_i$ and every shift law on $[-r,r]$ we have $\E Z\le-\Delta/2$, for every $\mu\in C_j$ we have $\E Z\ge\Delta/2$, where $\Delta=2(1-\alpha)(\sin(o\psi_D^-)-u)>0$, and $\Var Z\le V_o(h_D)/m$.
+\end{lemma}
+
+\begin{proof}
+Let $\mu\in C_i$. The uncontaminated component of $x-\bar\mu_{ij}$ is centred at $t_\mu=\mu-\bar\mu_{ij}\in[-\frac{D+\gamma}2,-\frac{D-\gamma}2]$, and every contaminated component at $t'=t_\mu+s\in[-h_D,h_D]$. By part~(b) of Lemma~\ref{lem:witness} in the form $q_o(h_D\sin\psi)=\sin(o\psi)$, and oddness, $q_o(t_\mu)=-\sin(o\psi)$ with $\psi=\arcsin(|t_\mu|/h_D)\in[\psi_D^-,\psi_D^+]$. Since $o\psi\le o\psi_D^+\le\pi/2$ and the sine increases on $[0,\pi/2]$, $q_o(t_\mu)\le-\sin(o\psi_D^-)$. With $|q_o|\le1$ on $[-h_D,h_D]$ and part~(a), $\E Z=(1-\alpha)q_o(t_\mu)+\alpha\,\E q_o(t')\le-(1-\alpha)\sin(o\psi_D^-)+\alpha=-\Delta/2$. The case $\mu\in C_j$ is the mirror image, and the variance bound is part~(a) with part~(b).
+\end{proof}
+
+\begin{lemma}[Degrees]\label{lem:degrees}
+Assume \eqref{eq:radius} and let $i<j$ be lattice indices with $D=\mu_j-\mu_i\ge\eps+\gamma$. Then $\psi_D^+\le\psi_G$; $\psi_D^-\ge\theta_0$; $o_D\le o_0$, $h_D\ge h_0$ and $V_{o_D}(h_D)\le V_0$; $o_D\psi_D^+\le\pi/2$ and $\sin(o_D\psi_D^-)-u\ge2\psi_D^-\cos(\varphi_0+4\psi_D^-)$; and $\Delta_D=2(1-\alpha)(\sin(o_D\psi_D^-)-u)\ge\Delta_\ast$.
+\end{lemma}
+
+\begin{proof}
+By definition $h_D\ge(D+\gamma)/(2\sin\psi_G)$, so $\sin\psi_D^+=(D+\gamma)/(2h_D)\le\sin\psi_G$. For the second claim, $\sin\psi_D^-=(D-\gamma)/(2h_D)=\min\{f_A(D),f_B(D)\}$ with $f_A(D)=(D-\gamma)/(2r+D+\gamma)$ and $f_B(D)=\sin\psi_G\,(D-\gamma)/(D+\gamma)$, both increasing in $D$, so $\sin\psi_D^-$ increases in $D$ and it is enough to consider $D=\eps+\gamma$. There $f_A=\eps/(2r+\eps+2\gamma)=\eps/(2h_0)=\sin\theta_0$, and $f_B\ge\sin\theta_0$ is equivalent to $\sin\psi_G(2r+\eps+2\gamma)\ge\eps+2\gamma$, that is, to \eqref{eq:radius}; hence $\psi_D^-\ge\theta_0$. By this, $\kappa_D\le\kappa_0$, and the odd integer in $(\kappa+2,\kappa+4]$ is nondecreasing in $\kappa$, so $o_D\le o_0$; also $h_D\ge r+(D+\gamma)/2\ge r+\eps/2+\gamma=h_0$. By Lemma~\ref{lem:witness}, $T_o^{(m)}(1)=\prod_{l<m}\frac{o^2-l^2}{2l+1}$ is nondecreasing in $o$, so $V_o(h)$ is nondecreasing in $o$ and nonincreasing in $h$, which gives $V_{o_D}(h_D)\le V_0$. By the definition of $o_D$, $o_D\psi_D^-\in(\varphi_0+2\psi_D^-,\varphi_0+4\psi_D^-]$, and $\varphi_0+4\psi_D^-\le\varphi_0+4\psi_G<\pi/2$ by the first claim; concavity of the sine gives $\sin(o_D\psi_D^-)-\sin\varphi_0\ge\sin(\varphi_0+2\psi_D^-)-\sin\varphi_0\ge2\psi_D^-\cos(\varphi_0+4\psi_D^-)$. For $o_D\psi_D^+\le\pi/2$, the mean value theorem gives $\psi_D^+-\psi_D^-\le(\gamma/h_D)/\cos\psi_D^+\le\gamma/(h_0\cos\psi_G)$, and $o_D\le\kappa_D+4\le\varphi_0/\theta_0+4$, so $o_D(\psi_D^+-\psi_D^-)\le(\varphi_0+4\theta_0)\gamma/(\theta_0h_0\cos\psi_G)\le\theta_0\le\psi_D^-$, where the middle step is the choice of $\gamma$: $\theta_0\ge\theta_1$ because $h_0\le\bar h+1$, and $(\theta,h)\mapsto\theta^2h/(\varphi_0+4\theta)$ is increasing in both arguments. Hence $o_D\psi_D^+\le\varphi_0+5\psi_D^-\le\varphi_0+5\psi_G<\pi/2$. Finally $\Delta_D\ge4(1-\alpha)\psi_D^-\cos(\varphi_0+4\psi_D^-)\ge4(1-\alpha)\theta_0\sin(2\psi_G)$, using $\psi_D^-\ge\theta_0$, $\psi_D^-\le\psi_G$ and $\varphi_0+4\psi_G=\frac\pi2-2\psi_G$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:est}]
+\emph{Step~1 (median).} By Lemma~\ref{lem:median} the median $M$ of the first part satisfies $|M-\mu|\le A$ except with probability $2e^{-2n_{\rm med}p_1^2}\le1/6$, and then $\mu$ lies in some cell $C_{i^\ast}$ of the lattice. Condition on the first part; the lattice is then fixed and the second part is independent of it.
+
+\emph{Step~2 (pair test).} For every lattice index $j$ with $|\mu_j-\mu_{i^\ast}|\ge\eps+\gamma$, Lemma~\ref{lem:pair} applies to the pair of $i^\ast$ and $j$ with $o=o_D$ once its hypotheses hold, and then the means of $Z$ lie on the side of the threshold $0$ that favours $i^\ast$, at distance at least $\Delta_D/2$.
+
+\emph{Step~3 (degrees).} Lemma~\ref{lem:degrees} shows that $o_D$ meets the hypotheses of Lemma~\ref{lem:pair} and that $V_{o_D}(h_D)\le V_0$ and $\Delta_D\ge\Delta_\ast$. A block of $m_b$ observations therefore votes for the wrong index with probability at most $4V_0/(m_b\Delta_\ast^2)\le\frac14$ by Chebyshev's inequality. The blocks are independent, so the majority is wrong with probability at most $e^{-2B(1/4)^2}=e^{-B/8}\le1/(6L)$ by Hoeffding's inequality.
+
+\emph{Step~4 (output).} There are fewer than $L$ such tests, so with probability at least $1-\frac16$ the index $i^\ast$ wins every test it takes part in and is never rejected. Any two indices that are never rejected are closer than $\eps+\gamma$, since otherwise they would have been tested against each other and one of them would have lost. Hence all such indices lie in an interval of length less than $\eps+\gamma$ that contains $\mu_{i^\ast}$, the midpoint of the extreme ones is within $(\eps+\gamma)/2$ of $\mu_{i^\ast}$, and $|\mu_{i^\ast}-\mu|\le\gamma/2$, which gives $|\hat\mu-\mu|\le\eps/2+\gamma$. The two failure probabilities add to at most $\frac13$.
+
+\emph{Explicit bounds.} The sample size is $n_{\rm est}=m_bB\le1.14\,N_0$ with $N_0=128\ln(6L)\,V_0/\Delta_\ast^2$, because $16V_0/\Delta_\ast^2\ge16$ (indeed $V_0\ge1$, and $\Delta_\ast\le4\theta_0\sin(2\psi_G)<1$ since \eqref{eq:radius} gives $\theta_0\le\psi_G<\pi/12$) and $8\ln(6L)\ge14$. Lemma~\ref{lem:witness} with the window $h_0$ bounds $\ln V_0$, and since $\ln(1.14\cdot128)-\ln\frac4e<\ln100$, $n_{\rm est}\le1.14N_0$ gives the display of the theorem. For the last claim let $\theta=\arcsin\frac\eps{2\bar h}$ and $\kappa=\varphi_0/\theta$ be the quantities of Section~\ref{sec:model}, so that $\theta_0\le\theta$ and $\kappa\le\kappa_0$. Since $\sin\theta-\sin\theta_0=\frac{\eps\gamma}{2\bar hh_0}$ and $\theta-\theta_0\le(\sin\theta-\sin\theta_0)/\cos\theta$, we get $\kappa_0-\kappa=\varphi_0\frac{\theta-\theta_0}{\theta\theta_0}\le\frac{\varphi_0\gamma}{h_0\theta_0\cos\theta}$. The choice of $\gamma$ gives $\gamma\le\theta_0^2h_0/\varphi_0$, hence $\kappa_0-\kappa\le\theta_0/\cos\theta$. By \eqref{eq:radius}, $\eps\le2r\sin\psi_G/(1-\sin\psi_G)$, so $\sin\theta=\eps/(2r+\eps)\le\sin\psi_G$ and $\theta\le\psi_G<\pi/12$, whence $\kappa_0-\kappa\le\theta_0/\cos\theta<0.28<2$. Therefore the largest odd integers $o^\ast_0\le\kappa_0$ and $o^\ast\le\kappa$ satisfy $o^\ast\le o^\ast_0\le o^\ast+2$, and, for $\kappa\ge1$, $k_0=o_0^\ast+1$ and $k_{\max}=o^\ast+1$. If $\kappa<1$, then $k_{\max}=0$ and $\kappa_0<\kappa+0.28<1.28$, so that $o_0\in\{3,5\}$ and $k_0\in\{0,2\}$, which gives $k_{\max}\le k_0\le k_{\max}+2$ as well.
+\end{proof}
+
+\section{Proofs for Section~\ref{sec:radius}}\label{app:sec5}
+
+\begin{proof}[Proof of Corollary~\ref{cor:sharp}]
+Let $\eps\to0$ with $\alpha$ and $r$ fixed, and $k=k_{\max}$. For the lower bound, $\kappa'\to\infty$, so the hypotheses of Theorem~\ref{thm:lower} hold for small $\eps$, and $k'\ge k-4$ by Proposition~\ref{prop:strict}. Since $x\mapsto x\ln\frac{4x}{er^2}$ increases for $x\ge r^2/4$, Theorem~\ref{thm:lower} gives $\ln n^\ast\ge(k-3)\ln\frac{4(k-3)}{er^2}-O(1)\ge k\ln\frac{4k}{er^2}-3\ln\frac{4k}{er^2}-O(1)$, which is $k\ln\frac{4k}{er^2}-O(\ln\frac1\eps)$. For the upper bound, run Theorem~\ref{thm:est} at the gap $\eps_1=\eps-2\gamma(\eps)$. At a fixed radius $\gamma$ is strictly increasing in the gap, so the error $\eps_1/2+\gamma(\eps_1)$ is below $\eps/2$, and~\eqref{eq:radius} holds at $\eps_1$ for small $\eps$. Since $\gamma(\eps)\le\pi^2\cos\psi_G\,\eps^2/(64\varphi_0)$ and $d\kappa/d\eps$ is of order $r/\eps^2$, the degree at the gap $\eps_1$ exceeds $k$ by $O(1)$, so $o_0\le k+c$ with $c$ depending on $\alpha$ and $r$. With $h_0\ge r$ and the monotonicity above, $o_0\ln\frac{4o_0}{eh_0^2}\le k\ln\frac{4k}{er^2}+O(\ln\frac1\eps)$; also $2h_0\sqrt{o_0}\le2(r+1)\sqrt{k+c}=O(\sqrt k)$, and the remaining terms of the display, like $\ln(1+n_{\rm med})$, are $O(\ln\frac1\eps)$ at a fixed radius. Finally $\kappa=\varphi_0/\arcsin\frac\eps{2r+\eps}=\frac{2r\varphi_0}\eps+\varphi_0+O(\eps)$ and $k\in(\kappa-1,\kappa+1]$, so $k=\frac{2r\varphi_0}\eps+O(1)$ and $k\ln\frac{4k}{er^2}=\frac{2r\varphi_0}\eps(\ln\frac1\eps+\ln\frac{8\varphi_0}{er})+O(\ln\frac1\eps)$; and $\sqrt k+\ln\frac1\eps=O(\eps^{-1/2})$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:radius}]
+\emph{Constants.} Put $\rho_\alpha=\max\{C_G,\frac12(1+\frac1u)\}$, $c_1(\alpha)=\ln(4/e)/(1+\ln(2\pi/\varphi_0))$, $\beta_\alpha=2.67\varphi_0+1.4$, $\omega_\alpha=2.67\varphi_0\rho_\alpha+4$, $\lambda_\alpha=\ln(6(276A/\cos\psi_G+2))$, $\lambda'_\alpha=\ln(24(7A+1))$, $L_\alpha=\ln(100(3+\lambda_\alpha))+\ln(1+n_{\rm med})$, $\tilde r_1=\rho_\alpha\eps$, $r_2=\varphi_0/(2\pi\eps)$, and $x^+=\max\{x,0\}$. Let $\eps_\alpha$ be the largest $\eps_0$ such that every $\eps\in(0,\eps_0]$ satisfies (E1) $\eps\le0.098\varphi_0$; (E2) $2\ln\frac1\eps\ge\ln\frac{81}{1-\alpha}$; (E3) $\eps^2\le\varphi_0/(2\pi\rho_\alpha)$; (E4) $\eps^2\le\frac1{10}\cos\varphi_0$; and (E5) $\varphi_0^2/\eps^2\ge4\ln\frac1\eps+\ln(12\ln\frac1\eps+4\lambda'_\alpha)+\ln\frac1{1-2\alpha}+\ln(1+n_{\rm med})+68.8$. Each holds for all small $\eps$, so $\eps_\alpha>0$. The theorem holds with $c_\alpha=\min\{\frac1{2\rho_\alpha},\frac{\varphi_0c_1(\alpha)}\pi,0.75\varphi_0^2\}$ and $C_\alpha=\max\{C_{\rm I},C_{\rm II},C_{\rm III}\}$, where $C_{\rm III}=10\pi\varphi_0/\ln\frac{2\pi e}{\varphi_0}$,
+\[
+C_{\rm I}=\omega_\alpha\Bigl(2+\Bigl(\ln\frac{4\omega_\alpha}{e\rho_\alpha^2}\Bigr)^+\Bigr)+2.4\sqrt{\frac{\varphi_0\rho_\alpha\omega_\alpha}{2\pi}}+\frac12(\ln\omega_\alpha)^++L_\alpha+2\Bigl(\ln\frac{\rho_\alpha}{1.5(1-\alpha)\sin2\psi_G}\Bigr)^+,
+\]
+\[
+C_{\rm II}=\beta_\alpha\max\Bigl\{1,\ln\frac{4\beta_\alpha}e\Bigr\}+2.4\sqrt{\frac{\beta_\alpha\varphi_0}{2\pi}}+5+\frac12\Bigl(\ln\frac{\beta_\alpha}4\Bigr)^++L_\alpha+2\Bigl(\ln\frac1{6(1-\alpha)\sin2\psi_G}\Bigr)^+ .
+\]
+
+\emph{Three facts.} Write $n^\ast(r)$ for $n^\ast(\eps;r)$. First, $n^\ast(r)$ is nondecreasing in $r$, because a shift law on $[-r,r]$ is a shift law on $[-r',r']$ for $r'\ge r$. Second, $\ln n^\ast(r)\ge2\ln(1/\eps)-\ln(9/4)$ for every $r$: even without contamination, Pinsker's inequality as in the proof of Theorem~\ref{thm:lower} shows that $n\ge4/(9\eps^2)$ observations are needed to tell $N(0,1)$ from $N(\eps,1)$ with both errors at most $\frac13$. Third, Theorem~\ref{thm:est} returns an error of at most $\eps_1/2+\gamma(\eps_1)$ at gap $\eps_1$, and $\gamma$ increases with the gap, so at $\eps_1=\eps-2\gamma(\eps)$ the error is below $\eps/2$. By (E1), $\gamma(\eps)\le\pi^2\eps^2\cos\psi_G/(64\varphi_0)\le(\pi/64)\eps<0.05\,\eps$, so that $\eps_1\in[0.9\eps,\eps]$, $\gamma(\eps_1)\le0.05\eps_1$, and~\eqref{eq:radius} holds at the gap $\eps_1$ for $r\ge C_G\eps$. By (E2), $\eps<1/e$. Finally $\Psi_\eps$ is nondecreasing in $r$, $\Psi_\eps(r)\ge\ln\frac1\eps$ for $r\le1/\eps$, and $\Psi_\eps\le\eps^{-2}$ because $x\ln(e/x)\le1$ on $(0,1]$.
+
+\emph{Lower bounds.} For $r\le\tilde r_1$, since $\tilde r_1\le1/\eps$ by (E3), $\Psi_\eps(r)\le\rho_\alpha(1+2\ln\frac1\eps)$, and the parametric bound is at least half of $1+2\ln\frac1\eps$ by (E2), so $\ln n^\ast\ge\Psi_\eps/(2\rho_\alpha)$. For $\tilde r_1\le r\le r_2$, $\kappa'\ge1$ because $r\ge\frac\eps2(1+\frac1u)$, and $\kappa'\ge\frac{2\varphi_0}\pi\cdot\frac{2r-\eps}\eps\ge\frac{2\varphi_0}\pi\cdot\frac r\eps$ since $\arcsin x\le\pi x/2$ and $r\ge\eps$; as $2r^2\le2rr_2=\varphi_0r/(\pi\eps)\le\kappa'/2$, the hypotheses of Theorem~\ref{thm:lower} hold, and we use its second display with $c_0=\ln\frac{36}{1-\alpha}$. Because $k'+1\ge\kappa'$ and $r\eps\le\varphi_0/(2\pi)$,
+\[
+\ln\frac{k'+1}{er^2}\ \ge\ \ln\frac1{r\eps}+\ln\frac{2\varphi_0}{\pi e}\ \ge\ c_1(\alpha)\,\ln\frac{e}{r\eps},
+\]
+because $(y+\ln\frac{2\varphi_0}{\pi e})/(y+1)$ increases in $y=\ln\frac1{r\eps}\ge\ln\frac{2\pi}{\varphi_0}$. Hence $(k'+1)\ln\frac{k'+1}{er^2}\ge\frac{2\varphi_0}\pi c_1\,\frac r\eps\ln\frac e{r\eps}$, and $c_0$ is absorbed by the parametric bound: $\ln n^\ast(r)\ge\max\{2\ln\frac1\eps-\ln\frac94,\,(k'+1)\ln\frac{k'+1}{er^2}-c_0\}\ge\frac12(k'+1)\ln\frac{k'+1}{er^2}$ by (E2), so that $\ln n^\ast(r)\ge\frac{\varphi_0}\pi c_1\,\frac r\eps\ln\frac e{r\eps}$. For $r\ge r_2$, put $x=\eps/(2r_2-\eps)$; (E1) gives $\pi\eps^2\le0.0474\varphi_0$ and $x\le0.05$, so $\arcsin x\le1.00125x$ and $\kappa'\ge0.3028\varphi_0^2/\eps^2$, while $r_2^2=0.02533\varphi_0^2/\eps^2$. The hypotheses of Theorem~\ref{thm:lower} hold at $r_2$, and as $x\mapsto x\ln\frac{4x}{er_2^2}$ increases above $r_2^2/4$, its first display gives $\ln n^\ast(r_2)\ge(0.3028\ln17.59-0.0135)\varphi_0^2/\eps^2-\ln38\ge0.75\varphi_0^2/\eps^2$, the last step by (E1). Monotonicity extends this to $r\ge r_2$, and $\varphi_0^2/\eps^2\ge\varphi_0^2\Psi_\eps$.
+
+\emph{Upper bound for $r\ge r_2$.} Proposition~\ref{prop:unrestricted} applies by (E1) and (E4), and with (E5) it gives $\ln n^\ast\le\ln(n_{\rm med}+n)\le\ln n+\ln(1+n_{\rm med})\le5\varphi_0^2/\eps^2$. For $r\in[r_2,1/\eps]$, $\Psi_\eps(r)\ge\Psi_\eps(r_2)=\frac{\varphi_0}{2\pi\eps^2}\ln\frac{2\pi e}{\varphi_0}$, and for $r\ge1/\eps$, $\Psi_\eps=\eps^{-2}$; as $\varphi_0\ln\frac{2\pi e}{\varphi_0}\le2\pi$, this gives $\ln n^\ast\le C_{\rm III}\Psi_\eps$.
+
+\emph{Upper bound for $\tilde r_1\le r\le r_2$.} Run Theorem~\ref{thm:est} at the gap $\eps_1$. Then $r\le h_0\le r+0.55\eps\le1.2r$ (as $r\ge C_G\eps>2.86\eps$), $\theta_0\ge\eps_1/(2h_0)\ge0.375\eps/r$, so $\kappa_0\le2.67\varphi_0r/\eps$ and $o_0\le\kappa_0+4\le\beta_\alpha r/\eps$. The function $x\mapsto x\ln\frac{4x}{eh_0^2}$ is convex and tends to $0$ at $0$, so the first term of the display is at most $\beta_\alpha\frac r\eps(\ln\frac1{r\eps}+\ln\frac{4\beta_\alpha}e)^+\le\beta_\alpha\max\{1,\ln\frac{4\beta_\alpha}e\}\Psi_\eps(r)$, using $h_0\ge r$ and $r\eps\le\frac14$. Next, $2h_0\sqrt{o_0}\le2.4\frac r\eps\sqrt{\beta_\alpha r\eps}\le2.4\sqrt{\beta_\alpha\varphi_0/(2\pi)}\,\Psi_\eps(r)$, and $\frac12\ln o_0\le\ln\frac1\eps+\frac12\ln\frac{\beta_\alpha}4$ since $r\le\frac1{4\eps}$. The orders of the constants in Appendix~\ref{app:sec4} give $\gamma(\eps_1)\ge\cos\psi_G\,\eps_1^3/(32\pi)$, so $\ln(6L)\le3\ln\frac1\eps+\lambda_\alpha$ and, as $\ln\ln y\le\ln y-1$ and $\ln(100(3+\lambda_\alpha))\ge1$, $\ln(100\ln(6L))\le\ln(100(3+\lambda_\alpha))\ln\frac1\eps$, and $\Delta_\ast\ge1.5(1-\alpha)\sin(2\psi_G)\eps/r\ge6(1-\alpha)\sin(2\psi_G)\eps^2$, so that $\frac12\ln o_0+2\ln\frac1{\Delta_\ast}\le\bigl(5+\frac12(\ln\frac{\beta_\alpha}4)^++2(\ln\frac1{6(1-\alpha)\sin2\psi_G})^+\bigr)\ln\frac1\eps$. With $\ln n^\ast\le\ln n_{\rm est}+\ln(1+n_{\rm med})$, each constant bounded by itself times $\ln\frac1\eps$, and $\Psi_\eps(r)\ge\ln\frac1\eps$, these give $\ln n^\ast\le C_{\rm II}\Psi_\eps(r)$.
+
+\emph{Upper bound for $r\le\tilde r_1$.} Here $n^\ast(r)\le n^\ast(\tilde r_1)$, and at $\tilde r_1=\rho_\alpha\eps$ the same steps give $o_0\le\omega_\alpha$, a first term at most $\omega_\alpha(2\ln\frac1\eps+(\ln\frac{4\omega_\alpha}{e\rho_\alpha^2})^+)$, $2h_0\sqrt{o_0}\le2.4\rho_\alpha\eps\sqrt{\omega_\alpha}\le2.4\sqrt{\varphi_0\rho_\alpha\omega_\alpha/(2\pi)}$ by (E3), and $2\ln\frac1{\Delta_\ast}\le2\ln\frac{\rho_\alpha}{1.5(1-\alpha)\sin2\psi_G}$. As $\Psi_\eps(r)\ge\ln\frac1\eps$ for $r\le\tilde r_1$, this gives $\ln n^\ast\le C_{\rm I}\Psi_\eps(r)$.
+\end{proof}
+
+\paragraph{The sample mean for small radii.} If $r\le(1-c)\eps/(2\alpha)$ with $c\in(0,1)$ fixed, then $\kappa'<1$, and the sample mean $\bar x$ of $n$ observations has $|\E\bar x-\mu|=\alpha|\E_Qs|\le\alpha r\le(1-c)\eps/2$. Its variance is $(1+\Var s)/n\le(1+\alpha r^2)/n\le2/n$ once $\eps\le2\sqrt\alpha$, because $s=0$ with probability $1-\alpha$ and the noise is independent of $s$, so that Chebyshev's inequality gives $\Pr(|\bar x-\E\bar x|\ge c\eps/2)\le8/(nc^2\eps^2)\le\frac13$ for $n\ge24/(c^2\eps^2)$, and then $|\bar x-\mu|<\eps/2$.
+
+\section{Unrestricted shifts}\label{app:he}
+
+This appendix proves the upper bound on the exponent for unrestricted shifts that Section~\ref{sec:radius} uses for comparison, with a feasible-set argument that adapts the candidate certification of \citet[Section~3]{WCG26} and with $\tau$, $A=\tau+1$ and $p_1$ as in Section~\ref{sec:est}.
+
+\begin{proposition}\label{prop:unrestricted}
+Fix $\alpha\in(0,\frac12)$, let the shift law $Q$ be an arbitrary law on $\mathbb R$, and let $\eps\le0.154$ and $\eps^2\le\frac1{10}\cos\varphi_0$. Some estimator that knows $\alpha$ has error below $\eps/2$ with probability at least $\frac23$ for every $\mu$ and every $Q$ from $n_{\rm med}+n$ observations, where
+\[
+\ln n\le\frac{4\varphi_0^2}{\eps^2}+4\ln\frac1\eps+\ln\Bigl(12\ln\frac1\eps+4\lambda'_\alpha\Bigr)+\ln\frac1{1-2\alpha}+68.8,\qquad\lambda'_\alpha=\ln(24(7A+1));
+\]
+an upper bound $\bar\alpha$ may replace $\alpha$, with the exponent of $\bar\alpha$ in place of that of $\alpha$, as in Appendix~\ref{app:extra}.
+\end{proposition}
+
+\begin{proof}
+Put $\eps'=\eps(1-\eps^2)$, $\varkappa=\eps^2$, $\Omega_+=2(\varphi_0+3\varkappa)/\eps'$ and $b=\frac14(1-\alpha)\cos\varphi_0\,\varkappa$, and note that $\varphi_0+\frac52\varkappa<\frac\pi2$ and $\cos(\varphi_0+\frac52\varkappa)\ge\frac12\cos\varphi_0$: with $\delta=\frac52\varkappa\le\frac14\cos\varphi_0$, $\cos(\varphi_0+\delta)\ge\cos\varphi_0(1-\delta^2/2)-\delta\ge\frac12\cos\varphi_0$, and $\delta<\sin(\frac\pi2-\varphi_0)\le\frac\pi2-\varphi_0$. The first $n_{\rm med}$ observations give the median $M$, and $\mu\in I=[M-A,M+A]$ except with probability $\frac16$ (Lemma~\ref{lem:median}, which holds for every contaminating law). The characteristic function of one observation is $\hat P(t)=e^{it\mu-t^2/2}\bigl((1-\alpha)+\alpha\hat Q(t)\bigr)$ with $|\hat Q|\le1$, whence
+\[
+\bigl|e^{t^2/2}\hat P(t)-(1-\alpha)e^{it\mu}\bigr|\le\alpha\qquad(t\in\mathbb R).
+\]
+Let $\hat P_n$ be the empirical characteristic function of the remaining $n$ observations, let $\mathcal G=\{j\varkappa/(2A):j\ge0\}\cap[0,\Omega_+]$, and let
+\[
+F=\bigl\{\lambda\in I:\ |e^{t^2/2}\hat P_n(t)-(1-\alpha)e^{it\lambda}|\le\alpha+b\ \text{for every }t\in\mathcal G\bigr\}.
+\]
+The estimator returns the midpoint of $\min F$ and $\max F$, and $M$ if $F$ is empty. On the event $E$ that $|\hat P_n(t)-\hat P(t)|\le b\,e^{-\Omega_+^2/2}$ for every $t\in\mathcal G$ we have $e^{t^2/2}|\hat P_n(t)-\hat P(t)|\le b$ on $\mathcal G$, so that $\mu\in F$ whenever $\mu\in I$.
+
+Suppose that $\lambda,\lambda'\in F$ have distance $\ell=|\lambda-\lambda'|>\eps'$, so that $\ell\le2A$. The interval of frequencies $[2(\varphi_0+\frac32\varkappa)/\ell,\ 2(\varphi_0+\frac52\varkappa)/\ell]$ has length $2\varkappa/\ell\ge\varkappa/A$, which exceeds the grid step $\varkappa/(2A)$, and it lies in $[0,\Omega_+]$ because $\ell>\eps'$; so it contains a grid point $t$ with $t\ell/2\in[\varphi_0+\frac32\varkappa,\varphi_0+\frac52\varkappa]$. At this frequency the observed number $e^{t^2/2}\hat P_n(t)$ lies within $\alpha+b$ of both $(1-\alpha)e^{it\lambda}$ and $(1-\alpha)e^{it\lambda'}$, whose distance is $2(1-\alpha)\sin(t\ell/2)$, hence $(1-\alpha)\sin(t\ell/2)\le\alpha+b$. Concavity of the sine and $(1-\alpha)\sin\varphi_0=\alpha$ give
+\[
+(1-\alpha)\sin\frac{t\ell}2-\alpha\ \ge\ (1-\alpha)\,\tfrac32\varkappa\cos\bigl(\varphi_0+\tfrac52\varkappa\bigr)\ \ge\ \tfrac34(1-\alpha)\varkappa\cos\varphi_0\ >\ b ,
+\]
+a contradiction. So on $E$ the set $F$ has diameter at most $\eps'$ and its midpoint is within $\eps'/2<\eps/2$ of $\mu$. Hoeffding's inequality for the real and imaginary parts and a union bound over the $|\mathcal G|=O_\alpha(\eps^{-3})$ points of $\mathcal G$ give $\Pr(E^c)\le4|\mathcal G|\exp(-nb^2e^{-\Omega_+^2}/4)\le\frac16$ once $n\ge4\ln(24|\mathcal G|)\,e^{\Omega_+^2}/b^2$. Since $(1-\eps^2)^{-2}\le1+2.5\eps^2$ for $\eps^2\le0.1$, $\Omega_+^2\le4\varphi_0^2/\eps^2+10\varphi_0^2+24\varphi_0+(60\varphi_0+36)\eps^2+90\eps^4\le4\varphi_0^2/\eps^2+66$; $b=\frac14\sqrt{1-2\alpha}\,\eps^2$, because $(1-\alpha)\cos\varphi_0=\sqrt{1-2\alpha}$; and $|\mathcal G|\le2A\Omega_+/\eps^2+1\le(7A+1)\eps^{-3}$, because $\Omega_+\le3.37/\eps$. These give the display, and the two failure probabilities add to $\frac13$.
+\end{proof}
+
+\section{Deconvolution baseline}\label{app:wy}
+
+This appendix derives the baseline of the comparison with prior work for a radius $r\ge1$, with $\tau$ and $A=\tau+1$ as in Section~\ref{sec:est}, by splitting the sample into two independent parts. The first part gives the median $M$ with $|M-\mu|\le A$ except with probability $\frac16$ (Lemma~\ref{lem:median}). The split matters, because the window below depends on $M$ and the second part must not have been used to choose it. Given $M$, the Gaussian centres of the second part have a law $\nu=(1-\alpha)\delta_\mu+\alpha\,\mathrm{Law}(\mu+s)$ on the window $[M-A-r,M+A+r]$, whose half-length $\bar M=r+A$ is of order $r$ for fixed $\alpha$ and grows as $\alpha\to\frac12$ through $A=\tau+1$, a dependence that stays inside the $O(\cdot)$ below. Theorem~5 of \citet{WY20} (page~8 of the arXiv version) gives, with probability at least $1-\delta$, an estimate $\hat\nu$ of $\nu$ with
+\[
+W_1(\nu,\hat\nu)\le C\,\bar M\Bigl(\frac{\ln\ln n}{\ln n}+\sqrt{\frac{\ln(1/\delta)}{n^{1-c}}}\Bigr)
+\]
+for constants $C$ and $c<1$. Its proof (page~49) reduces to $\bar M=1$ by rescaling, so $\bar M$ enters linearly, and the theorem requires $\bar M\ge1$. Since $\bar M\ge A>1$ for every $r$, the bound does not decrease with $r$ below $r\approx1$ and cannot describe the regime $r<1$, so for $\eps\le r<1$ the order of the upper bound rests on Theorem~\ref{thm:est}. The rate $\ln\ln n/\ln n$ is minimax optimal for the estimation of the mixing law (Proposition~8 of the arXiv version). That optimality concerns $W_1$ and gives no lower bound on $n^\ast$.
+
+The centre law has an atom of mass $1-\alpha$ at $\mu$, which turns the estimate of the law into an estimate of $\mu$. Let $\hat m$ be a median of $\hat\nu$ and suppose $\hat m>\mu$; then for $x\in[\mu,\hat m)$ the distribution function of $\nu$ is at least $1-\alpha$, because it contains the atom, whereas that of $\hat\nu$ is below $\frac12$, so they differ by more than $\frac12-\alpha$ on an interval of length $\hat m-\mu$. Since $W_1$ is the integral of the absolute difference of the distribution functions, it follows that $W_1(\nu,\hat\nu)\ge(\frac12-\alpha)(\hat m-\mu)$, and the case $\hat m<\mu$ is the same with the distribution function of $\nu$ at most $\alpha$ on $(\hat m,\mu)$ against at least $\frac12$ for $\hat\nu$. Hence $|\hat m-\mu|\le W_1(\nu,\hat\nu)/(\frac12-\alpha)$, and error below $\eps/2$ follows from $W_1\le\eps(1-2\alpha)/4$, which holds once $\bar M\ln\ln n/\ln n\le c'$ with $c'=\eps(1-2\alpha)/(8C)$ and $n$ is so large that the second term of the display is at most the first. With $y=\bar M/c'\ge3$ the choice $\ln n=2y\ln y$ works, because $L_y=2y\ln y\ge e$ and $\ln L_y/L_y\le1/y$ is equivalent to $2\ln y\le y$, which holds for every $y>0$. Therefore
+\[
+\ln n^\ast=O\Bigl(\frac{\bar M}{\eps(1-2\alpha)}\ln\frac{\bar M}{\eps(1-2\alpha)}\Bigr)=O\Bigl(\frac r{\eps(1-2\alpha)}\ln\frac r{\eps(1-2\alpha)}\Bigr)\qquad(r\ge1).
+\]
+
+Against the order $\Psi_\eps(r)=(r/\eps)\ln(e/(r\eps))$ of the middle regime the logarithmic factors compare as $\Lambda(r,\eps)=\ln(r/\eps)/\ln(e/(r\eps))$, up to a constant that depends on $\alpha$. For $r=\eps^{-b}$ with $b<1$ fixed, $\Lambda\to(1+b)/(1-b)$ as $\eps\to0$, so the baseline has the order of the middle regime on $1\le r\le\eps^{-b}$. At $r=1/(2\eps)$ the factor $\ln(e/(r\eps))$ equals $1+\ln2$ while $\ln(r/\eps)$ grows like $2\ln(1/\eps)$, so $\Lambda$ is unbounded as $\eps\to0$ and the baseline exceeds $\Psi_\eps$ by a factor of order $\ln(1/\eps)$. At $\eps=10^{-6}$ the ratio is $0.93$ at $r=1$, $2.6$ at $r=\eps^{-1/2}$, $11.0$ at $r=\eps^{-0.9}$ and $15.9$ at $r=1/(2\eps)$.
+
+\section{Extensions}\label{app:extra}
+
+\paragraph{Unknown level and radius.} If the true level $\alpha$ is at most $\bar\alpha<\frac12$, the observation law of the model with $\alpha$ and shift law $Q$ is that of the model with $\bar\alpha$ and the shift law $\frac{\bar\alpha-\alpha}{\bar\alpha}\delta_0+\frac\alpha{\bar\alpha}Q$ on $[-r,r]$, so every guarantee for $\bar\alpha$ covers $\alpha$. The constants of the estimator, $\tau$, $n_{\rm med}$, $o_D$, $V_0$, $\Delta_\ast$ and $L$, are then those of $\bar\alpha$, and the exponent is $2r\varphi_0(\bar\alpha)\ln(1/\eps)/\eps$. The monotonicity behind this is elementary: for $S=\sin(o\psi_D^-)>\bar u=\bar\alpha/(1-\bar\alpha)$ the mean bound of Lemma~\ref{lem:pair} under the true $\alpha$ is $-(1-\alpha)S+\alpha$, and $[-(1-\alpha)S+\alpha]-[-(1-\bar\alpha)(S-\bar u)]=(\alpha-\bar\alpha)(1+S)\le0$, so the margin only improves, and since $(1-\alpha)\Phi(-A)+\alpha$ increases in $\alpha$ the median bound of Lemma~\ref{lem:median} holds with the constants of $\bar\alpha$. An upper bound on $r$ may likewise replace $r$, with the exponent of the larger radius, because a shift law on $[-r,r]$ is a shift law on every larger interval. With no bound on $r$ at all, the explicit sample sizes of Theorem~\ref{thm:est} and Proposition~\ref{prop:unrestricted} let the estimator choose the radius from the number of observations.
+
+\begin{proposition}[Unknown radius]\label{prop:adapt}
+Fix $\alpha\in(0,\frac12)$ and $\eps\in(0,\eps_\alpha]$, with $\eps_\alpha$ and $\tilde r_1$ as in the proof of Theorem~\ref{thm:radius}. For $\rho$ in $G_\eps=\{\tilde r_1(1+\eps)^j:j\ge0\}$ let $N_\eps(\rho)$ be the sample size $n_{\rm med}+n_{\rm est}$ of Algorithm~\ref{alg:tournament} for the radius $\rho$ at the gap $\eps-2\gamma_\rho(\eps)$, where $\gamma_\rho$ is the slack $\gamma$ of Section~\ref{sec:est} for the radius $\rho$, and let $N_\eps(\infty)$ be that of Proposition~\ref{prop:unrestricted}. Given $n$ observations, run the estimator of Proposition~\ref{prop:unrestricted} if $N_\eps(\infty)\le n$, and otherwise Algorithm~\ref{alg:tournament} for the largest $\rho\in G_\eps$ with $N_\eps(\rho)\le n$. For every $r>0$, every $\mu$ and every shift law on $[-r,r]$, the error is below $\eps/2$ with probability at least $\frac23$ as soon as $n\ge\min\{N_\eps(\infty),N_\eps(\rho(r))\}$, where $\rho(r)$ is the least point of $G_\eps$ that is at least $r$. Consequently Corollary~\ref{cor:sharp} holds, and the upper bound of Theorem~\ref{thm:radius} holds with $1.1\,C_\alpha$ in place of $C_\alpha$, for this estimator, which does not use $r$.
+\end{proposition}
+
+\begin{proof}
+Since $V_0\ge1$ and $\Delta_\ast\le\pi(1-\alpha)\sin(2\psi_G)\,\eps/h_0$ (Appendix~\ref{app:sec4}), $N_\eps(\rho)\ge16/\Delta_\ast^2\to\infty$ as $\rho\to\infty$, so the largest affordable radius $\hat\rho$ exists whenever some radius is affordable. If $N_\eps(\infty)\le n$, the estimator of Proposition~\ref{prop:unrestricted} is valid for every shift law. Otherwise $n\ge N_\eps(\rho(r))$, so $\hat\rho\ge\rho(r)\ge r$; Algorithm~\ref{alg:tournament} for $\hat\rho$ is valid for every shift law on $[-\hat\rho,\hat\rho]\supset[-r,r]$, its hypothesis~\eqref{eq:radius} holds because $\hat\rho\ge\tilde r_1\ge C_G\eps$, and it receives at least $N_\eps(\hat\rho)$ observations, so its error is below $\eps/2$ with probability at least $\frac23$. For a fixed radius, $\rho(r)\in[r,r(1+\eps)]$ changes $k_{\max}$ by $O(1)$, which changes the exponent by $O(\ln\frac1\eps)$, and the proof of Corollary~\ref{cor:sharp} at the radius $\rho(r)$ gives the same expansion, with the same leading term and a remainder that stays within $O(\sqrt k+\ln\frac1\eps)$. For Theorem~\ref{thm:radius}: if $r\le\tilde r_1$, then $\rho(r)=\tilde r_1$ and the proof bounds $\ln N_\eps(\tilde r_1)$ by $C_{\rm I}\ln\frac1\eps\le C_{\rm I}\Psi_\eps(r)$; if $\tilde r_1<r\le r_2/(1+\eps)$, then $\rho(r)\le r_2$ and $\ln N_\eps(\rho(r))\le C_{\rm II}\Psi_\eps(\rho(r))\le(1+\eps)C_{\rm II}\Psi_\eps(r)$, since $\Psi_\eps(\lambda r)\le\lambda\Psi_\eps(r)$ for $\lambda\ge1$; and if $r>r_2/(1+\eps)$, then $\ln N_\eps(\infty)\le5\varphi_0^2/\eps^2\le(1+\eps)C_{\rm III}\Psi_\eps(r)$. Finally $\eps\le0.1$: for $\alpha<0.19$ by (E1), since then $\varphi_0<0.237$, and otherwise by (E2), since then $\eps\le\sqrt{1-\alpha}/9\le0.1$.
+\end{proof}
+
+\paragraph{A tapered witness.} The term $2h\sqrt o$ of Lemma~\ref{lem:witness} comes from observations centred near the edge of the window, and multiplying the witness by a Gaussian factor lowers it, with a statistic that is then unbiased for the tapered polynomial instead of $q_o$. The pair test still applies, since it uses only oddness, the bound $1$ on the window and the value at the uncontaminated centre, and these survive the taper. Write $U_e(s)$ for the right side of the last display below, with the branch of $\mathrm{arccosh}$ of nonnegative real part.
+
+\begin{proposition}[Tapered witness]\label{prop:taper}
+Let $o$ be odd, $0<c<\frac12$, $F_c(y)=q_o(y)e^{-cy^2}$ with $q_o$ the witness of window $h$, and
+$f_c(x)=(1-2c)^{-1/2}e^{-cx^2/(1-2c)}\,\E\,q_o\bigl(\tfrac x{1-2c}+iW\bigr)$ with $W\sim N(0,\frac1{1-2c})$.
+For $g\sim N(0,1)$ and real $t$, $\E f_c(t+g)=F_c(t)$, and
+\[
+\E f_c(t+g)^2\le4^o\,o!\,h^{-2o}(1-2c)^{-(o+1)}\exp\Bigl(\frac{(1-2c)h^2}2+t^2\Bigl(\frac1{4c}-1\Bigr)\Bigr).
+\]
+With $c=h/(2\sqrt{2(o+1)})$ and $h\le\sqrt{2(o+1)}/2$, $\max_{|t|\le h}\ln\E f_c(t+g)^2\le o\ln\frac{4o}{eh^2}+\sqrt{2(o+1)}\,h+h^2+\frac12\ln o+1$.
+Running Algorithm~\ref{alg:tournament} with $f_{c_D}$ for the pairs with $D<2\eps$ and $\tilde q_{o_D}$ for the others gives, for fixed $\alpha$ and $r$ as $\eps\to0$ and with $k=k_{\max}$,
+\[
+k\ln\frac{4k}{er^2}-O\Bigl(\ln\frac1\eps\Bigr)\le\ln n^\ast(\eps)\le k\ln\frac{4k}{er^2}+\sqrt2\,r\sqrt k+O\Bigl(\ln\frac1\eps\Bigr),
+\]
+and for fixed $s\in(0,1.358]$ at which the far-pair exponent $\max_{|\tau|\le s,\,\zeta\in\mathbb C}[2s\,\mathrm{Re}\,\mathrm{arccosh}\frac\zeta s-|\zeta-\tau|^2]$ of the proof is at most the right side below,
+\[
+\limsup_{\eps\to0}\frac{\eps^2}{\varphi_0^2}\ln n^\ast\Bigl(\eps;\frac{s\varphi_0}\eps\Bigr)\le\min_{0\le c<\frac12}\ \max_{|\tau|\le s,\ \zeta\in\mathbb C}\Bigl[4s\,\mathrm{Re}\,\mathrm{arccosh}\frac\zeta s-2c\,\mathrm{Re}\,\zeta^2-|\zeta-\tau|^2\Bigr],
+\]
+This holds at $s=0.733$, where the right side is $2.915$ and the far-pair exponent $1.409$, and the right side is below $4$ for $s\le1.357$ (both computed numerically).
+\end{proposition}
+
+\begin{proof}
+\emph{Step~1 (mean and second moment).} Let $Z\sim N(0,1)$ be independent of $g$. Completing the square in $Z$ shows that $f_c(x)=\E F_c(x+iZ)$. Since $g+iZ$ is a circular complex Gaussian, $\E(g+iZ)^m=0$ for $m\ge1$, and the Taylor series of $F_c$ at $t$ converges absolutely against $\E|g+iZ|^m$ because $F_c$ is entire of order $2$ and type $c<\frac12$; hence $\E f_c(t+g)=F_c(t)$. As $f_c(t+\cdot)$ is a Gaussian factor times a polynomial, Gaussian integration by parts gives $\E[f_c(t+g)\He_m(g)]=F_c^{(m)}(t)$, and Parseval's identity in the Hermite basis gives $\E f_c(t+g)^2=\sum_mF_c^{(m)}(t)^2/m!$. Expanding $F_c(t+w)$ in powers of $w$ and using that the monomials are orthogonal under $e^{-|w|^2}dA(w)/\pi$ with $\int|w|^{2m}e^{-|w|^2}dA(w)/\pi=m!$,
+\[
+\E f_c(t+g)^2=\frac1\pi\int_{\mathbb C}|F_c(z)|^2e^{-|z-t|^2}\,dA(z).
+\]
+
+\emph{Step~2 (the bounds).} For $\zeta\in\mathbb C$, $|T_o(\zeta)|\le(|\zeta|+\sqrt{|\zeta|^2+1})^o$ and $(a+\sqrt{a^2+b^2})^2\le4a^2+2b^2$, so $|q_o(z)|^2\le(4/h^2)^o(|z|^2+h^2/2)^o$. For $z=\rho e^{i\beta}$, maximizing $-4c\rho^2x^2+2t\rho x$ over $x=\cos\beta$ gives $|e^{-cz^2}|^2e^{-|z-t|^2}=e^{-2c\rho^2\cos2\beta-\rho^2+2t\rho\cos\beta-t^2}\le e^{-(1-2c)\rho^2+t^2(1/(4c)-1)}$. In polar coordinates with $\sigma=\rho^2$, $\int_0^\infty(\sigma+\frac{h^2}2)^oe^{-(1-2c)\sigma}d\sigma\le e^{(1-2c)h^2/2}\,o!\,(1-2c)^{-(o+1)}$, which gives the first display. With the stated $c$ we have $2c\le\frac12$, so $-(o+1)\ln(1-2c)\le(o+1)(2c+4c^2)=h\sqrt{(o+1)/2}+\frac{h^2}2$, and $t^2(\frac1{4c}-1)\le\frac{h^2}{4c}=h\sqrt{(o+1)/2}$ for $|t|\le h$. Hence $\max_{|t|\le h}\ln\E f_c(t+g)^2\le b(o,h):=\ln(4^oo!\,h^{-2o})+\sqrt{2(o+1)}\,h+h^2$, and $o!\le e\sqrt o\,(o/e)^o$ gives the second bound.
+
+\emph{Step~3 (pair tests).} Let $\mu\in C_i$ for a pair at distance $D$. As in the proof of Lemma~\ref{lem:pair}, the uncontaminated component is centred at $t_\mu$ with $\frac{D-\gamma}2\le|t_\mu|\le\frac{D+\gamma}2$ and every contaminated component in the window, where $|F_{c_D}|\le|q_{o_D}|\le1$. Since $F_{c_D}$ is odd and $F_{c_D}(t_\mu)\le-\sin(o_D\psi_D^-)e^{-c_D(D+\gamma)^2/4}$, the tapered statistic separates the pair with the margin $2(1-\alpha)(\sin(o_D\psi_D^-)e^{-c_D(D+\gamma)^2/4}-u)$, which differs from that of Lemma~\ref{lem:pair} by at most $2c_D(D+\gamma)^2/4\le2c_D(\eps+\gamma)^2$ for $D<2\eps$. This loss is why the taper is used only for near pairs: at distance $D$ of order one it would be a constant factor. For $D\ge2\eps$, the proof of Lemma~\ref{lem:degrees} shows that $\sin\psi_D^-$ increases in $D$, and at $D=2\eps$ it is at least $(2-o(1))\sin\theta_0$, so $o_D\le o_0/2+O(1)$; the windows of the pairs with $D$ at most the lattice span $2A$ are $h_0+O(1)$.
+
+\emph{Step~4 (fixed radius).} Run the algorithm at the gap $\eps-2\gamma(\eps)$, as in the proof of Corollary~\ref{cor:sharp}, with block size $\lceil64\,e^{b(o_0,h_0)+1}/\Delta_\ast^2\rceil$. Since $c_D$ is of order $\eps^{1/2}$, the loss of Step~3 is $O(\eps^{5/2})$, against $\Delta_D\ge\Delta_\ast$ of order $\eps$, so every near pair keeps the margin $\Delta_\ast/2$ for small $\eps$. For a near pair $o_D\le o_0$ and $h_0\le h_D\le h_0+\eps$ (Lemma~\ref{lem:degrees}); $b(o,h)$ is nondecreasing in $o$ when $h^4\le16(o+1)(o+2)$, and its part $-2o\ln h$ decreases in $h$, so $b(o_D,h_D)\le b(o_0,h_0)+(\sqrt{2(o_0+1)}+2h_0+\eps)\eps=b(o_0,h_0)+O(\eps^{1/2})$. For a far pair, Lemma~\ref{lem:witness} and the monotonicity of $V_o(h)$ give $\ln V_{o_D}(h_D)\le\frac{o_0}2\ln\frac{4o_0}{eh_0^2}+O(\sqrt{o_0})$, below $b(o_0,h_0)\ge o_0\ln\frac{4o_0}{eh_0^2}$ for small $\eps$. A block therefore errs with probability at most $\frac14$ by Chebyshev's inequality, Steps~1 to~4 of the proof of Theorem~\ref{thm:est} apply, and $\ln n^\ast\le b(o_0,h_0)+O(\ln\frac1\eps)$. As in the proof of Corollary~\ref{cor:sharp}, $o_0\le k+O(1)$ and $h_0=r+O(\eps)$, so $\ln(4^{o_0}o_0!\,h_0^{-2o_0})\le k\ln\frac{4k}{er^2}+O(\ln\frac1\eps)$ and $\sqrt{2(o_0+1)}\,h_0+h_0^2=\sqrt2\,r\sqrt k+O(1)$. The lower bound is that of the proof of Corollary~\ref{cor:sharp}: Theorem~\ref{thm:lower} holds with $k'$, and $k'$ can be $k-4$ (Proposition~\ref{prop:strict}), which costs $O(\ln\frac1\eps)$.
+
+\emph{Step~5 (radius $s\varphi_0/\eps$).} Put $\Lambda=\varphi_0^2/\eps^2$ and use a fixed $c\in[0,\frac12)$ for all near pairs. Then $h_0/\sqrt\Lambda\to s$ and $o_0/\Lambda\to2s$. Since $|T_o(w)|=|\cosh(o\,\mathrm{arccosh}\,w)|\le e^{o\,\mathrm{Re}\,\mathrm{arccosh}\,w}$, Step~1 gives $\E f_c(t+g)^2\le\frac1\pi\int\exp(2o\,\mathrm{Re}\,\mathrm{arccosh}(z/h)-2c\,\mathrm{Re}\,z^2-|z-t|^2)\,dA(z)$. With $z=\sqrt\Lambda\zeta$ and $t=\sqrt\Lambda\tau$ the exponent is $\Lambda E_\Lambda(\zeta,\tau)$, where $E_\Lambda$ tends to the bracket of the proposition uniformly on compact sets and is at most $4s\ln(2|\zeta|/s+2)-(1-2c)|\zeta|^2+2s|\zeta|+o(1)$, so Laplace's method bounds $\Lambda^{-1}\max_{|t|\le h_0}\ln\E f_c(t+g)^2$ by the maximum of the bracket, up to $o(1)$. Here $\psi_D^-$ and the loss $c(\eps+\gamma)^2$ of Step~3 are both of order $\eps^2$, and raising $o_D$ by a number of odd steps bounded in terms of $\alpha$, $s$ and $c$ restores a margin of order $\eps^2$ by the concavity bound of Lemma~\ref{lem:degrees} and keeps $o_D\psi_D^+\le\pi/2$ for small $\eps$; the margin, the lattice size and the raise contribute $O(\ln\frac1\eps)=o(\Lambda)$. The windows of the near pairs are $h_0+O(\eps)$ and their degrees at most $o_0+O(1)$, and since $\mathrm{Re}\,\mathrm{arccosh}\ge0$ a smaller degree only lowers the bracket. A far pair uses the untapered statistic with $o_D\le\Lambda s(1+o(1))$ and window $h_0+O(1)$, which moves $\tau$ by $O(\Lambda^{-1/2})$, and the same Laplace bound with $c=0$ gives the exponent $\max_{|\tau|\le s,\zeta}[2s\,\mathrm{Re}\,\mathrm{arccosh}(\zeta/s)-|\zeta-\tau|^2]$. By the hypothesis on $s$ the far pairs do not set the rate, and minimizing over $c$ gives the bound. At the values of $s$ computed in $[0.02,1.358]$ the far-pair exponent is at most $0.55\,U_e(s)$, for example $1.409$ against $2.915$ at $s=0.733$ and $2.180$ against $4.000$ at $s=1.358$.
+\end{proof}
+
+\paragraph{Dimension $d$.} In dimension $d$ the observation is $x=\mu+s+g$ with $g\sim N(0,I_d)$ and $\|s\|\le r$, and the error is measured in the Euclidean norm. Placing $\mu=(\mu_1,0,\dots,0)$ and the shifts along the first axis and simulating the other coordinates, which are independent standard normal, reduces the one-dimensional problem to the problem in dimension $d$, so the one-dimensional lower bound holds for the estimation of $\mu\in\mathbb R^d$. The simulation makes the one-dimensional estimator randomized, which the proof of Theorem~\ref{thm:lower} covers, since it bounds the total variation distance between the two observation laws. A tournament between pairs of lattice points, each pair tested along the line through it, leaves a set of never-rejected points of diameter below the gap. Jung's theorem \citep{Jun01} turns this set into an estimate only at the cost of a factor $\sqrt{2d/(d+1)}$ in the leading term of the exponent. The factor is attained in the plane, where the never-rejected points can fill a Reuleaux triangle, whose smallest enclosing disc is larger than half its width by this factor. The estimator below avoids the loss by testing up to $d+1$ candidates at once with a radial extension of the witness. For a unit vector $v$, odd $o$ and the witness $q_o(t)=\sum_jc_j(t/h)^{2j+1}$ of window $h$, put
+\[
+F_v(y)=q_o(\|y\|)\,\frac{\langle v,y\rangle}{\|y\|}=\sum_jc_j\,h^{-2j-1}\,\|y\|^{2j}\,\langle v,y\rangle .
+\]
+Since $q_o$ is odd, $F_v$ is a polynomial of degree $o$; it is linear in $v$, and $|F_v|\le1$ on the ball of radius $h$. For a polynomial $F=\sum_\beta b_\beta y^\beta$ on $\mathbb R^d$ write $\tilde F=\sum_\beta b_\beta\He_\beta$ with $\He_\beta(x)=\prod_i\He_{\beta_i}(x_i)$. Let $W_d(o,h)=\E\,(X+\sqrt{X^2+1})^{2o}$, where $X=1+R/h$ and $R^2$ has the Gamma law with shape $d$ and scale $1$, and put $\gamma_d=\min\{\gamma,\eps_1\sqrt{\theta_0\sin2\psi_G}\}$.
+
+\begin{proposition}[Dimension $d$]\label{prop:lift}
+Let $\eps_1$ satisfy~\eqref{eq:radius}, with $\gamma$, $\theta_0$, $h_0$, $o_0$, $\Delta_\ast$, $p_1$ and $A$ as in Theorem~\ref{thm:est}. Take the coordinatewise median $M$ of $\lceil\ln(12d)/(2p_1^2)\rceil$ observations and the lattice $\mu_i=M-A\mathbf 1+\frac{\gamma_d}{\sqrt d}\,i$, $i\in\{0,\dots,\lceil2A\sqrt d/\gamma_d\rceil\}^d$, with $L_d$ points. For every set $U$ of at most $d+1$ lattice indices whose points lie on the boundary of their smallest enclosing ball $B(c_U,\rho_U)$, with $\rho_U\ge(\eps_1+\gamma)/2$, fix weights $\lambda_i\ge0$ with $\sum_{i\in U}\lambda_i=1$ and $\sum_{i\in U}\lambda_i(\mu_i-c_U)=0$, and let $U_+=\{i\in U:\lambda_i>0\}$, $v_i=(\mu_i-c_U)/\rho_U$, $D=2\rho_U$ and $F_i=F_{v_i}$ with the degree $o_D$ and the window $h_D$ of Algorithm~\ref{alg:tournament}. Split the remaining observations into $B_d=\lceil2(d+1)^2\ln(6L_d^{d+1})\rceil$ blocks of $m_d=\lceil32(d+1)W_d(o_0,h_0)/\Delta_\ast^2\rceil$ observations. In each block put $Z_i=\frac1{m_d}\sum_t\tilde F_i(x_t-c_U)$ for $i\in U_+$, and let the block vote against the index of $U_+$ with the smallest $Z_i$; the index with the most votes is rejected, ties going to the smallest index. Output the centre of the smallest ball containing the lattice points whose indices are never rejected, or $M$ if there are none. Then, for every $\mu\in\mathbb R^d$ and every shift law on the ball of radius $r$, $\|\hat\mu-\mu\|<\eps_1/2+\gamma$ with probability at least $\frac23$, and
+\[
+\ln n_{\rm est}\le o_0\ln\frac{4o_0}{e\,h_0^2}+6h_0\sqrt{o_0}+\frac12\ln o_0+(d-1)\ln(o_0+d)+\ln\bigl(66e(d+1)B_d\bigr)+2\ln\frac1{\Delta_\ast},
+\]
+with $\ln L_d\le d\ln(2A\sqrt d/\gamma_d+2)$. Consequently, for fixed $\alpha$, $r$ and $d$, Corollary~\ref{cor:sharp} holds for the estimation of $\mu\in\mathbb R^d$ in Euclidean norm, with the $O$ depending also on $d$.
+\end{proposition}
+
+The weights exist because every point of $U$ lies on the boundary of its smallest enclosing ball, whose centre lies in the convex hull of these points (Step~4 of the proof). The identity $\sum_{i\in U_+}\lambda_iZ_i=0$, which holds for every sample because $F_v$ is linear in $v$, lets the test reject one of the candidates without comparing statistics of different candidates. For $d=1$ a tested set is a pair, $c_U$ is its midpoint and $F_v=\pm q_o$, so the test is the majority vote of Algorithm~\ref{alg:tournament}.
+
+\begin{proof}
+\emph{Step~1 (median).} Each coordinate of $x$ follows the one-dimensional model with a shift of size at most $\|s\|$, so Lemma~\ref{lem:median} and a union bound over the $d$ coordinates place $\mu$ in the cube $M+[-A,A]^d$ except with probability $\frac16$. Then some lattice point $\mu_{i^\ast}$ has every coordinate within $\gamma_d/(2\sqrt d)$ of $\mu$, so that $\|\mu-\mu_{i^\ast}\|\le\gamma_d/2$. Condition on the median; the blocks are independent of it.
+
+\emph{Step~2 (statistic).} Lemma~\ref{lem:witness}(a), applied coordinatewise, gives $\E\tilde F(t+g)=F(t)$ and $\E\tilde F(t+g)^2=\sum_\beta(\partial^\beta F(t))^2/\beta!$ for $g\sim N(0,I_d)$. By the Taylor expansion of $F$ at $t$ and $\E z^\beta\bar z^{\beta'}=\beta!\,\delta_{\beta\beta'}$, the latter equals $\E|F(t+z)|^2$ for a standard complex Gaussian vector $z$ with $\E|z_i|^2=1$, for which $\|z\|^2$ has the law of $R^2$. The coefficients of $T_o$ alternate in sign, so $\sum_j|c_j|X^{2j+1}=|T_o(iX)|\le(X+\sqrt{X^2+1})^o$ for $X\ge0$. For $w\in\mathbb C^d$ we have $|\sum_iw_i^2|\le\|w\|^2$ and $|\langle v,w\rangle|\le\|w\|$, hence $|F_v(w)|\le|T_o(i\|w\|/h)|$, and for $\|t\|\le h$, since $\|t+z\|\le h+\|z\|$,
+\[
+\E\tilde F_v(t+g)^2=\E|F_v(t+z)|^2\le W_d(o,h).
+\]
+$W_d(o,h)$ is nondecreasing in $o$ and nonincreasing in $h$. For its size, $X+\sqrt{X^2+1}\le3+2R/h$; on $\{R\le\sqrt o/2\}$ we have $(3+2R/h)^{2o}\le(o/h^2)^oe^{6h\sqrt o}$, and on $\{R>\sqrt o/2\}$ we have $(3+2R/h)^{2o}\le(2R/h)^{2o}e^{3ho/R}\le(2R/h)^{2o}e^{6h\sqrt o}$. With $\E R^{2o}=\Gamma(o+d)/\Gamma(d)\ge o!\ge(o/e)^o$ and $e<4$ this gives $W_d(o,h)\le2e^{6h\sqrt o}(4/h^2)^o\,\Gamma(o+d)/\Gamma(d)$, and $\Gamma(o+d)/\Gamma(d)\le o!\,(o+d)^{d-1}$ with $o!\le e\sqrt o\,(o/e)^o$ gives
+\[
+\ln W_d(o,h)\le o\ln\frac{4o}{e\,h^2}+6h\sqrt o+\frac12\ln o+(d-1)\ln(o+d)+\ln(2e).
+\]
+
+\emph{Step~3 (one test).} Let $U$ be a tested set with $i^\ast\in U_+$ and $v=v_{i^\ast}$. Then $y=\mu-c_U=\rho_Uv+\delta$ with $\|\delta\|\le\gamma_d/2\le\gamma/2$, so $\|y\|=h_D\sin\psi$ with $\psi\in[\psi_D^-,\psi_D^+]$. Lemma~\ref{lem:degrees}, whose proof uses only that $D$ is real with $D\ge\eps_1+\gamma$, gives $o_D\psi_D^+\le\pi/2$, $o_D\le o_0$, $h_D\ge h_0$ and $\Delta_D\ge\Delta_\ast$, so that $q_{o_D}(\|y\|)=\sin(o_D\psi)\ge\sin(o_D\psi_D^-)$. The angle $\beta$ between $y$ and $v$ is at most the half-angle of the cone from $c_U$ tangent to the ball of radius $\|\delta\|$ around $\rho_Uv$, so $\beta<\pi/2$ and $\sin\beta\le\|\delta\|/\rho_U\le\gamma_d/\eps_1$, so $\cos\beta\ge1-\gamma_d^2/\eps_1^2\ge1-\theta_0\sin2\psi_G$ by the choice of $\gamma_d$, and $F_v(y)\ge(1-\theta_0\sin2\psi_G)\sin(o_D\psi_D^-)$. Every contaminated centre lies within $\rho_U+\gamma/2+r\le h_D$ of $c_U$, where $|F_v|\le1$. Since $\Delta_\ast=4(1-\alpha)\theta_0\sin2\psi_G$, Step~2 gives
+\[
+\E Z_{i^\ast}\ge(1-\alpha)\bigl(1-\theta_0\sin2\psi_G\bigr)\sin(o_D\psi_D^-)-\alpha\ge\frac{\Delta_D}2-\frac{\Delta_\ast}4\ge\frac{\Delta_\ast}4,
+\]
+and each term of $Z_{i^\ast}$ has variance at most $W_d(o_D,h_D)\le W_d(o_0,h_0)$, so that $\Pr(Z_{i^\ast}\le0)\le16W_d(o_0,h_0)/(m_d\Delta_\ast^2)\le1/(2(d+1))$ by Chebyshev's inequality. Because $\sum_i\lambda_iv_i=0$ and $F_v$ is linear in $v$, $\sum_{i\in U_+}\lambda_iZ_i=0$ for every sample, so the index of $U_+$ with the smallest $Z_i$ has $Z_i\le0$, and a block votes against $i^\ast$ only if $Z_{i^\ast}\le0$. The rejected index receives at least $B_d/(d+1)$ votes, and by Hoeffding's inequality $i^\ast$ receives that many with probability at most $e^{-B_d/(2(d+1)^2)}\le1/(6L_d^{d+1})$. An index of $U$ outside $U_+$ receives no votes. Fewer than $L_d^{d+1}$ tested sets contain $i^\ast$, so with probability at least $\frac56$ the index $i^\ast$ is never rejected.
+
+\emph{Step~4 (output).} Let $B(c,R)$ be the smallest ball containing the set $S$ of lattice points whose indices are never rejected. Its centre lies in the convex hull of the points of $S$ on its boundary: otherwise some $w$ has $\langle w,p-c\rangle>0$ for all these points $p$, and moving the centre slightly along $w$ gives a smaller ball containing $S$. By Carath\'eodory's theorem $c=\sum_i\lambda_ip_i$ for at most $d+1$ of these points with $\lambda_i>0$, and for every ball $B(c',R')$ containing them, $R'^2\ge\sum_i\lambda_i\|p_i-c'\|^2=R^2+\|c-c'\|^2$, so their smallest enclosing ball is $B(c,R)$. If $R\ge(\eps_1+\gamma)/2$, these points form a tested set, and its test rejected an index of $S$, a contradiction. Hence $R<(\eps_1+\gamma)/2$, and $\|\hat\mu-\mu\|\le R+\gamma_d/2<\eps_1/2+\gamma$. The two failure probabilities add to at most $\frac13$. Finally $W_d\ge1$ and $\Delta_\ast<1$ (proof of Theorem~\ref{thm:est}), so $m_d\le33(d+1)W_d(o_0,h_0)/\Delta_\ast^2$, and Step~2 gives the display.
+
+\emph{Fixed radius.} The lower bound is the one-dimensional one. For the upper bound, run the estimator at the gap $\eps_1=\eps-2\gamma(\eps)$, as in the proof of Corollary~\ref{cor:sharp}; there $o_0\le k+c$ and $o_0\ln\frac{4o_0}{eh_0^2}\le k\ln\frac{4k}{er^2}+O(\ln\frac1\eps)$. The term $6h_0\sqrt{o_0}$ is $O(\sqrt k)$. Since $\gamma$ is of order $\eps^2$ and $\eps_1\sqrt{\theta_0\sin2\psi_G}$ of order $\eps^{3/2}$, $\ln L_d=O(d\ln\frac1\eps)$, so $\ln B_d=O(\ln\ln\frac1\eps)$, and the remaining terms are $O(\ln\frac1\eps)$ for fixed $d$.
+\end{proof}
+
+The scripts supplied with the paper (Appendix~\ref{app:num}) check the polynomial form and the bound $|F_v|\le1$, the identities of Step~2 by exact Gauss--Hermite quadrature, the bound on $W_d$ on a grid, Step~4 on random point sets and Step~3 with exact population means. At $\alpha=0.25$ and $r=1$ the display at the gap $\eps-2\gamma(\eps)$ exceeds the lower bound of Theorem~\ref{thm:lower} by a factor $1.046$ at $\eps=10^{-3}$ and $1.002$ at $\eps=10^{-5}$ for $d=2$.
+
+Let $n^\ast_d(\eps;r)$ be the least $n$ for which some estimator, which may depend on $r$, has $\|\hat\mu-\mu\|<\eps/2$ with probability at least $\frac23$ for every $\mu\in\mathbb R^d$ and every shift law on the ball of radius $r$; thus $n^\ast_1=n^\ast$.
+
+\begin{proposition}[Order in dimension $d$]\label{prop:dimorder}
+Fix $\alpha\in(0,\frac12)$ and put $a=7/(8\sqrt2)$. For all $d\ge1$, $r>0$ and $\eps>0$,
+\[
+n^\ast_d(\eps;r)\ge n^\ast(\eps;r),\qquad n^\ast_d(\eps;r)>\frac{2d}{\eps^2},\qquad n^\ast_d(\eps;r)\le(29d+21)\,n^\ast(a\eps;r),
+\]
+and with $\eps_\alpha$, $c_\alpha$, $C_\alpha$ as in Theorem~\ref{thm:radius}, for all $\eps\in(0,\eps_\alpha]$,
+\[
+\frac{c_\alpha}2\bigl(\Psi_\eps(r)+\ln d\bigr)\ \le\ \ln n^\ast_d(\eps;r)\ \le\ (4.28\,C_\alpha+1.71)\bigl(\Psi_\eps(r)+\ln d\bigr).
+\]
+\end{proposition}
+
+\begin{proof}
+\emph{Upper bound.} Let $N$ be a maximal $\frac12$-separated subset of the unit sphere, so that $|N|\le5^d$ and every unit $w$ has some $v\in N$ with $\|v-w\|\le\frac12$, hence $\langle v,w\rangle=1-\|v-w\|^2/2\ge\frac78$. Put $\eps_1=\frac78\eps\sqrt{(d+1)/(2d)}\ge a\eps$ and $m=\lceil18\ln(3|N|)\rceil\le29d+21$, and split $m\,n^\ast(\eps_1;r)$ observations into $m$ batches. For $v\in N$ the projections $\langle x,v\rangle$ follow the one-dimensional model with location $\langle\mu,v\rangle$ and shifts $\langle s,v\rangle\in[-r,r]$; let $a_v$ be the median of the outputs of a one-dimensional estimator of accuracy $\eps_1$ on the $m$ projected batches. By Hoeffding's inequality $|a_v-\langle\mu,v\rangle|<\eps_1/2$ except with probability $e^{-m/18}\le1/(3|N|)$, so by a union bound this holds for all $v\in N$ with probability at least $\frac23$. On this event $\mu$ lies in the interior of $K=\{y:|\langle y,v\rangle-a_v|\le\eps_1/2\ \text{for all}\ v\in N\}$, and for $y\ne y'$ in $K$, with $w=(y-y')/\|y-y'\|$ and $v$ as above, $\frac78\|y-y'\|\le\langle y-y',v\rangle\le\eps_1$. So $K$ is compact with diameter at most $\frac87\eps_1$, and by Jung's theorem \citep{Jun01} the centre $c$ of its smallest enclosing ball satisfies $\|c-\mu\|<\frac87\eps_1\sqrt{d/(2(d+1))}=\eps/2$. Finally $n^\ast(\eps_1;r)\le n^\ast(a\eps;r)$, since $n^\ast$ is nonincreasing in the accuracy.
+
+\emph{Lower bound.} $n^\ast_d\ge n^\ast$ by the embedding above. For the second bound, $Q=\delta_0$ is allowed. Under the prior $\mu\sim N(0,\tau^2I_d)$ the posterior is $N(m(X),s^2I_d)$ with $s^{-2}=n+\tau^{-2}$, and Anderson's lemma \citep[Theorem~1]{And55} bounds the posterior probability that $\|\hat\mu-\mu\|<\eps/2$ by $F_d(\eps^2(n+\tau^{-2})/4)$, where $F_d$ is the $\chi^2_d$ distribution function. Letting $\tau\to\infty$ gives $F_d(\eps^2n/4)\ge\frac23$, while $F_d(d/2)<\frac23$ for every $d$ (it is $0.52$, $0.39$, $0.32$, $0.26$ for $d\le4$, and for $d\ge5$ the Chernoff bound $F_d(d/2)\le e^{\lambda d/2}(1+2\lambda)^{-d/2}$ at $\lambda=\frac12$ gives at most $(e^{1/2}/2)^{d/2}<\frac23$), so $n>2d/\eps^2$.
+
+\emph{Order.} By the lower bounds and Theorem~\ref{thm:radius}, $\ln n^\ast_d\ge\max\{c_\alpha\Psi_\eps(r),\ln d\}\ge\frac{c_\alpha}2(\Psi_\eps(r)+\ln d)$, since $c_\alpha\le1$. By the upper bound and Theorem~\ref{thm:radius} at the accuracy $a\eps\le\eps_\alpha$, $\ln n^\ast_d\le\ln(29d+21)+C_\alpha\Psi_{a\eps}(r)$. A check of the ranges $r\le a\eps$, $a\eps<r\le\eps$, $\eps<r\le1/\eps$, $1/\eps<r\le1/(a\eps)$ and $r>1/(a\eps)$, using that $y\mapsto y\ln(e/y)$ increases on $(0,1]$ and that $\eps\le\eps_\alpha\le0.1$ (proof of Proposition~\ref{prop:adapt}), gives $\Psi_{a\eps}(r)\le\max\{a^{-1}(2+(1+\ln a^{-1})/\ln10),\,a^{-2}\}\,\Psi_\eps(r)\le4.28\,\Psi_\eps(r)$. Finally $\ln(29d+21)\le\ln50+\ln d\le1.71\,\Psi_\eps(r)+\ln d$, because $\Psi_\eps(r)\ge\ln(1/\eps)\ge\ln10$.
+\end{proof}
+
+\paragraph{An unknown variance.} Let the noise be $N(0,\sigma^2)$ with $\sigma\le\sigma_+$ unknown and $\sigma_+\ge1$, so that every lower bound above holds, since $\sigma=1$ is allowed. For $r\le\eps$ the sample mean has bias at most $\alpha r\le\alpha\eps$ and variance at most $(\sigma_+^2+\eps^2)/n$, so by Chebyshev's inequality its error is below $\eps/2$ with probability at least $\frac23$ once $n\ge3(\sigma_+^2+\eps^2)/((\frac12-\alpha)^2\eps^2)$. At every radius the characteristic function is $\psi(t)=e^{it\mu-\sigma^2t^2/2}m_Q(t)$ with $m_Q=(1-\alpha)+\alpha\hat Q$ in the disc of radius $\alpha$ about $1-\alpha$, so $|m_Q|\ge1-2\alpha$ and $\arg(\psi(t)e^{-it\mu})\in[-\varphi_0,\varphi_0]$ whatever $\sigma$ is. The feasible-set argument of Proposition~\ref{prop:unrestricted} then applies with the modulus discarded, the median window scaled by $\sigma_+$, slack $\arcsin\eps^2$ in the phase, $t$ on a grid of $[0,\Omega]$ with $\Omega=2(\varphi_0+\arcsin\eps^2+2\eps^2)/(\eps(1-\eps^2))$, and the empirical characteristic function accurate to $\eps^2(1-2\alpha)e^{-\sigma_+^2t^2/2}$ on the grid. It gives error below $\eps/2$ with probability at least $\frac23$ from $n$ observations with $\ln n\le4\sigma_+^2\varphi_0^2/\eps^2+4\ln\frac1\eps+\ln\ln\frac1\eps+O_{\alpha,\sigma_+}(1)$. At a fixed radius the variance costs only the remainder. A tournament over locations and variance cells keeps the two-term expansion of Corollary~\ref{cor:sharp} with $\sigma_+$ as the noise level (Proposition~\ref{prop:unkvar}), and it uses the same positivity, now of the factor by which extra Gaussian noise multiplies a sinusoid.
+
+\begin{proposition}[Unknown variance at a fixed radius]\label{prop:unkvar}
+Fix $\alpha\in(0,\frac12)$, $r>0$ and $\sigma_+>0$, and let $n^\ast_{\rm unk}(\eps)$ be the least $n$ for which some estimator, given $r$, $\sigma_+$ and an upper bound on $\alpha$, has error below $\eps/2$ with probability at least $\frac23$ for every $\mu$, every noise level $\sigma\in[0,\sigma_+]$ and every shift law on $[-r,r]$. With $k=k_{\max}$, as $\eps\to0$,
+\[
+\ln n^\ast_{\rm unk}(\eps)=k\ln\frac{4k\sigma_+^2}{er^2}+O\Bigl(\sqrt k+\ln\frac1\eps\Bigr)=\frac{2r\varphi_0}{\eps}\Bigl(\ln\frac1\eps+\ln\frac{8\varphi_0\sigma_+^2}{er}\Bigr)+O(\eps^{-1/2}),
+\]
+where the $O$ depends on $\alpha$, $r$ and $\sigma_+$.
+\end{proposition}
+
+\begin{proof}
+Dividing the observations by $\sigma_+$ replaces $(r,\eps)$ by $(r/\sigma_+,\eps/\sigma_+)$ and leaves $k$ unchanged, since $k$ depends on $\eps/(2r+\eps)$ only; so let $\sigma_+=1$. The second expression follows from the first as in Corollary~\ref{cor:sharp}. \emph{Lower bound.} The noise level $\sigma=1$ is allowed, so Theorem~\ref{thm:lower} applies once its hypotheses $r>\eps$, $\kappa'\ge1$ and $k'+2\ge2r^2$ hold, which they do for small $\eps$; since $k-4\le k'\le k$, the change from $k'+1$ to $k$ costs $O(\ln k)$.
+
+\emph{Tournament.} For $\sigma\le1$, $\Pr(x\le\mu-A)\le\alpha+(1-\alpha)\Phi(-A)=\frac12-p_1$, so Lemma~\ref{lem:median} holds for every $\sigma\in[0,1]$. Put $\gamma=\eps^3$, $\eps_1=\eps-3\gamma$ and $w=\eps^5$. A candidate is a pair $(\lambda,s)$ with $\lambda=M-A+i\gamma$ and $s\in w\mathbb Z\cap[0,1]$, and it is true if $|\mu-\lambda|\le\gamma/2$ and $\sigma^2\in[s,s+w]$. Run Algorithm~\ref{alg:tournament} on the candidates, testing every two candidates whose locations differ by $D\ge\eps_1+\gamma$. Steps~1, 3 and~4 of the proof of Theorem~\ref{thm:est} give error at most $\eps_1/2+\gamma<\eps/2$ with probability at least $\frac23$ from $O(\ln\frac1\eps)\,V/\Delta^2$ observations, provided each tested pair has a statistic whose mean is at most $-\Delta$ if the first candidate is true and at least $\Delta$ if the second is, with second moment at most $V$.
+
+\emph{Statistic.} For a pair with variance cells $s_1,s_2$ put $v=\min\{s_1,s_2\}$, $\delta=|s_1-s_2|$ and, for $P(y)=\sum_jb_jy^j$, $\tilde P_v(x)=\sum_jb_jv^{j/2}\He_j(x/\sqrt v)$. If either candidate is true, the noise variance is $v+\nu$ with $\nu\in[0,\delta+w]$, and Lemma~\ref{lem:witness}(a) after scaling gives, at an observation centred at $t$, mean $\E P(t+\sqrt\nu Z)$ and second moment $\E\sum_mv^mP^{(m)}(t+\sqrt\nu Z)^2/m!$, with $Z\sim N(0,1)$. Since $\E\sin(\omega(t+\sqrt\nu Z))=e^{-\nu\omega^2/2}\sin(\omega t)$, the unknown part of the variance multiplies a sinusoid by a positive factor, common to all components, and does not move the sign of a margin. Let $F$ be a sinusoid of frequency $\omega$, let $h_\ast$ bound the centres of both candidates, and let $P$ be the Chebyshev truncation of degree $K$ of $F$ on $[-H,H]$, $H=h_\ast+a$. The Jacobi--Anger expansion \citep[10.12.3]{DLMF} and the bound \citep[10.14.5]{DLMF} on $J_n$ give $|P-F|\le\eta$ on $[-H,H]$ once $K\ge\omega H+C(\omega H+1)^{1/3}\ln^{2/3}\frac{\omega H+1}\eta+C\ln\frac1\eta$ with $C$ absolute. V.~A. Markov's inequality \citep{Mar16}, $\max_{[-H,H]}|P^{(m)}|\le T_K^{(m)}(1)H^{-m}\max_{[-H,H]}|P|$, Chebyshev's bound $|P(y)|\le T_K(|y|/H)\max_{[-H,H]}|P|$ for $|y|\ge H$, and a Gaussian tail estimate give, when $a^3\ge8K^2\nu^2/H$ and $|t|\le h_\ast$,
+\[
+\bigl|\E P(t+\sqrt\nu Z)-e^{-\nu\omega^2/2}F(t)\bigr|\le\eta+3e^{-a^2/(4\nu)},\qquad\E\sum_mv^m\frac{P^{(m)}(t+\sqrt\nu Z)^2}{m!}\le8V_K(r),
+\]
+where $V_K(r)=\sum_mT_K^{(m)}(1)^2/(m!\,r^{2m})$ is $V_o$ of Lemma~\ref{lem:witness} at degree $K$; its bound there holds at every degree.
+
+\emph{Location test, $\delta\le C_\alpha D'^2$}, with $D'=D-\gamma$ and $C_\alpha=\ln\frac4{1-2\alpha}/\varphi_0^2$. Take $F(y)=\sin(\omega(y-\bar\lambda))$ with $\bar\lambda$ the midpoint of the two locations, $\omega=2(\varphi_0+\beta)/D'$, $\beta=\eps$ for a near pair ($D'<2\eps$) and $\beta=\frac12\min\{\varphi_0,\frac\pi2-\varphi_0\}$ for a far pair ($D'\ge2\eps$). The uncontaminated centre of the second candidate has $\omega(y-\bar\lambda)\in[\varphi_0+\beta,\frac\pi2]$, and $|F|\le1$ at every contaminated centre, so with $\eta$ and $a$ chosen to make the error at most a sixteenth of the margin each, the mean is at least $\frac78e^{-\omega^2(\delta+w)/2}(1-\alpha)(\sin(\varphi_0+\beta)-u)$, and by oddness the mean is at most its negative if the first candidate is true. Since $\omega^2\delta\le9\ln\frac4{1-2\alpha}$, this margin is at least $c_\alpha\eps$. For a near pair, $(D+\gamma)/D'\le1+2.07\eps^2$ gives $\omega h_\ast\le k+2r+4$, and $a=O(\eps^{2/3})$ suffices, so $K\le k+O(\eps^{-1/3}\ln^{2/3}\frac1\eps)$; for a far pair, $K\le\frac34k+o(k)$.
+
+\emph{Variance test, $\delta>C_\alpha D'^2$.} Let $\lambda_S$ be the location of the candidate with the smaller $s$ and take $F(y)=-\cos(\omega(y-\lambda_S))$ with $\omega=(2\ln\frac4{1-2\alpha}/\delta)^{1/2}$, minus the midpoint of the two bounds below. If that candidate is true, $\nu\le w$ and the mean of $\tilde P_v$ is at most $-(1-2\alpha)+2.62\eps^3$ plus the error; otherwise $\nu\ge\delta$, $F\ge-1$, and the mean is at least $-e^{-\omega^2\delta/2}=-\frac{1-2\alpha}4$ minus the error. So the margin is $\frac{1-2\alpha}4$, and since $\omega h_\ast<\sqrt2\varphi_0(r+D+\gamma)/D'$, $K\le\frac1{\sqrt2}k+o(k)$.
+
+\emph{Count.} Every pair has $V\le32V_K(r)$ with $K\le k+O(\eps^{-1/3}\ln^{2/3}\frac1\eps)$ and $\Delta\ge\Delta_{\min}$, the least of the near-pair, far-pair and variance margins, which is at least $c_\alpha\eps$. Since $V_K$ increases with $K$, Lemma~\ref{lem:witness} at degree $K$ and the convexity of $x\ln\frac{4x}{er^2}$ give $\ln n\le k\ln\frac{4k}{er^2}+2r\sqrt k+O(\eps^{-1/3}\ln^{5/3}\frac1\eps)$, which is $k\ln\frac{4k}{er^2}+O(\sqrt k+\ln\frac1\eps)$. With $\sigma_+=1$, the tests above are valid, with the constants $2.07$ and $2.62$, for every $\eps\le\hat\eps=\min\{0.1,\frac14(\frac\pi2-\varphi_0),(\frac{1-2\alpha}{21})^{1/3}\}$; this threshold covers the upper bound only, and the lower bound needs the hypotheses of Theorem~\ref{thm:lower} stated above.
+\end{proof}
+
+\section{Numerical checks}\label{app:num}
+
+Python scripts, supplied with the paper, check the closed forms, the inequalities with thin margins (in $30$ to $150$ digit arithmetic) and the figures, as a check on the algebra of the proofs. Table~\ref{tab:checks} lists the main checks, with cells given as values of $(\alpha,r,\eps)$ or $(\alpha,r/\eps)$.
+
+\begin{table}[H]
+\centering
+{\footnotesize
+\begin{tabular}{@{}p{0.2\linewidth}p{0.4\linewidth}p{0.33\linewidth}@{}}
+\toprule
+check & what it compares & result\\
+\midrule
+closed form & largest matchable degree of the common-window model by linear programming (HiGHS, grids of $4096$ and $8192$ nodes) against Theorem~\ref{thm:match}, for $40$ distinct pairs $(\alpha,r/\eps)$ & $35$ pairs below the search cap of degree $255$ agree exactly and $5$ are censored; a program for the pair of laws without the reflection step is feasible at $k_{\max}$ and infeasible at $k_{\max}+1$ in $30$ cells\\
+extremal polynomial & maximum of $P(\sin\theta)$ over odd $P$ of degree at most $o$ with $\|P\|_\infty\le1$, by linear programming, against $\sin(o\theta)$, and the equality case at sixty digits & agreement to $1.3\cdot10^{-6}$ in $42$ cells, failure beyond $o\theta=\pi/2$ in $12$ of $12$; equality residual below $8\cdot10^{-61}$ in $156$ cells\\
+strict model & value $\Lambda_o$ of Proposition~\ref{prop:strictexact} by linear programming against $\sin x_o$, the largest strict degree against Proposition~\ref{prop:strict}, and $g(\eps/r)$ at $20001$ points & $\Lambda_o$ agrees with $\sin x_o$ to $3\cdot10^{-7}$ in $53$ cells ($12$ in the two-interval case); the predicted degree agrees in all $77$ cells; $\sup g=2.306$ at $\eps=r$\\
+all radii & explicit bounds of Theorems~\ref{thm:lower} and~\ref{thm:est} against $\Psi_\eps(r)$ on $r_1\le r\le r_2$, for $20$ pairs $(\alpha,\eps)$ and $60$ radii each; the constants of Theorem~\ref{thm:radius} on $4050$ cells & lower$/\Psi\ge0.0467$ and upper$/\Psi\le3.47$, with no cell where the lower bound exceeds the upper; $c_\alpha$ and $C_\alpha$ hold in every cell\\
+variance and chi-square tail & Lemma~\ref{lem:witness} against exact $V_o$; Lemma~\ref{lem:tail} on signed measures with vanishing moments, in $150$ digit arithmetic & bound above $V_o$ in all $88$ cells; ratio to the bound at most $0.956$ over optimized $(n+2)$-point measures, tending to $1$ as $r\to0$\\
+tournament & the selection rule of Algorithm~\ref{alg:tournament} against every shift law, with exact population means & $39$ cells and $10.3$ million worst-case triples with no failure; smallest margin $0.0044$ above $\Delta_\ast/2$\\
+unrestricted shifts & the coefficients $c_j$ of Appendix~\ref{app:he} and the separation step of Proposition~\ref{prop:unrestricted} & $c_j$ to $8.6\cdot10^{-16}$; $10^5$ random draws with no failure\\
+\bottomrule
+\end{tabular}}
+\caption{Numerical checks of the closed forms and of the inequalities with thin margins.}
+\label{tab:checks}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.78\linewidth,height=3.6cm,xmode=log,ymode=log,xmin=0.002,xmax=100,ymin=0.0004,ymax=1.6,
+  axis lines=left,tick align=outside,xlabel={shift radius $r$},ylabel={$\varepsilon^2\ln n$},
+  tick label style={font=\small},label style={font=\small},
+  legend style={at={(1.02,0.5)},anchor=west,draw=none,font=\small},legend cell align=left]
+\addplot[color={rgb,255:red,0;green,114;blue,178},line width=0.9pt] coordinates {(0.002,0.00083994) (0.0021408,0.00083994) (0.0022916,0.00083994) (0.002453,0.00083994) (0.0026257,0.00083994) (0.0028106,0.00083994) (0.0030085,0.00083994) (0.0032203,0.00083994) (0.0034471,0.00083994) (0.0036899,0.00083994) (0.0039497,0.00083994) (0.0042278,0.00083994) (0.0045255,0.00083994) (0.0048442,0.00083994) (0.0051853,0.00083994) (0.0055505,0.00083994) (0.0059413,0.00083994) (0.0063597,0.00083994) (0.0068075,0.00083994) (0.0072869,0.00083994) (0.0078,0.00083994) (0.0083493,0.00083994) (0.0089372,0.00083994) (0.0095665,0.00083994) (0.01024,0.00083994) (0.010961,0.00083994) (0.011733,0.00083994) (0.012559,0.00083994) (0.013444,0.00083994) (0.01439,0.00083994) (0.015404,0.00083994) (0.016489,0.00083994) (0.01765,0.00083994) (0.018892,0.00083994) (0.020223,0.0024679) (0.021647,0.0024679) (0.023171,0.0024679) (0.024803,0.0024679) (0.026549,0.0024679) (0.028419,0.0024679) (0.03042,0.0024679) (0.032562,0.0024679) (0.034855,0.0024679) (0.03731,0.0024679) (0.039937,0.0024679) (0.042749,0.0024679) (0.045759,0.0024679) (0.048982,0.0024679) (0.052431,0.0036857) (0.056123,0.0036857) (0.060075,0.0036857) (0.064305,0.0036857) (0.068834,0.0036857) (0.073681,0.0036857) (0.078869,0.0048693) (0.084423,0.0048693) (0.090368,0.0048693) (0.096731,0.0048693) (0.10354,0.0048693) (0.11083,0.0060042) (0.11864,0.0060042) (0.12699,0.0060042) (0.13594,0.0060042) (0.14551,0.007101) (0.15575,0.007101) (0.16672,0.007101) (0.17846,0.0081613) (0.19103,0.0081613) (0.20448,0.0091939) (0.21888,0.0091939) (0.23429,0.010206) (0.25079,0.010206) (0.26845,0.011183) (0.28735,0.012149) (0.30759,0.012149) (0.32925,0.013098) (0.35243,0.014026) (0.37725,0.014928) (0.40382,0.015825) (0.43225,0.015825) (0.46269,0.017585) (0.49527,0.018439) (0.53015,0.019276) (0.56748,0.020118) (0.60744,0.020948) (0.65022,0.022564) (0.696,0.023352) (0.74501,0.024926) (0.79748,0.026455) (0.85363,0.027952) (0.91374,0.029427) (0.97809,0.030892) (1.047,0.032319) (1.1207,0.034447) (1.1996,0.03647) (1.2841,0.037802) (1.3745,0.039787) (1.4713,0.042367) (1.5749,0.044298) (1.6858,0.046772) (1.8045,0.049133) (1.9316,0.051533) (2.0676,0.054376) (2.2132,0.05723) (2.369,0.059965) (2.5358,0.06315) (2.7144,0.066265) (2.9056,0.069817) (3.1102,0.072741) (3.3292,0.076583) (3.5636,0.080193) (3.8145,0.083733) (4.0832,0.087785) (4.3707,0.09197) (4.6785,0.096342) (5.0079,0.10058) (5.3606,0.10513) (5.738,0.10938) (6.1421,0.1144) (6.5746,0.11932) (7.0376,0.12427) (7.5331,0.1295) (8.0636,0.13468) (8.6314,0.13976) (9.2392,0.1447) (9.8898,0.14996) (10.586,0.1558) (11.332,0.16092) (12.13,0.16612) (12.984,0.1713) (13.898,0.17571) (14.877,0.1805) (15.924,0.18531) (17.046,0.18942) (18.246,0.19339) (19.531,0.19642) (20.906,0.19895) (22.378,0.20096) (23.954,0.20213) (25.641,0.20241) (27.447,0.20241) (29.379,0.20241) (31.448,0.20241) (33.663,0.20241) (36.033,0.20241) (38.57,0.20241) (41.286,0.20241) (44.194,0.20241) (47.306,0.20241) (50.637,0.20241) (54.203,0.20241) (58.019,0.20241) (62.105,0.20241) (66.478,0.20241) (71.16,0.20241) (76.171,0.20241) (81.534,0.20241) (87.276,0.20241) (93.421,0.20241) (100,0.20241)};
+\addlegendentry{Theorem~\ref*{thm:lower}}
+\addplot[color={rgb,255:red,213;green,94;blue,0},line width=0.9pt] coordinates {(0.002,0.0058553) (0.019543,0.0058553) (0.020985,0.0058101) (0.022533,0.0057642) (0.024195,0.0057179) (0.02598,0.005671) (0.027897,0.0056236) (0.029955,0.0055757) (0.032165,0.0055273) (0.034538,0.0054786) (0.037086,0.0054295) (0.039822,0.0072772) (0.042759,0.0072023) (0.045914,0.0071269) (0.049301,0.007051) (0.052938,0.0069748) (0.056844,0.0068983) (0.061037,0.0068214) (0.06554,0.0067443) (0.070375,0.0084116) (0.075567,0.0083078) (0.081142,0.0082037) (0.087128,0.0080995) (0.093556,0.0079951) (0.10046,0.0095445) (0.10787,0.0094132) (0.11583,0.0092819) (0.12437,0.0091506) (0.13355,0.0106) (0.1434,0.010442) (0.15398,0.010284) (0.16534,0.011656) (0.17753,0.011471) (0.19063,0.012787) (0.2047,0.012576) (0.2198,0.013834) (0.23601,0.013597) (0.25342,0.014795) (0.27212,0.014533) (0.29219,0.015669) (0.31375,0.016769) (0.3369,0.017831) (0.36175,0.017491) (0.38844,0.018489) (0.4171,0.019447) (0.44787,0.020365) (0.48091,0.022545) (0.51638,0.023365) (0.55448,0.024144) (0.59539,0.024882) (0.63931,0.026818) (0.68647,0.028682) (0.73712,0.029257) (0.7915,0.030987) (0.84989,0.032641) (0.91259,0.03422) (0.97991,0.03688) (1.0522,0.038288) (1.1298,0.040749) (1.2132,0.043102) (1.3027,0.045345) (1.3988,0.047478) (1.502,0.0495) (1.6128,0.052471) (1.7318,0.055302) (1.8595,0.059026) (1.9967,0.061558) (2.144,0.064954) (2.3022,0.069173) (2.472,0.072211) (2.6544,0.077012) (2.8502,0.080629) (3.0605,0.084988) (3.2863,0.090047) (3.5287,0.094851) (3.789,0.1003) (4.0686,0.10637) (4.3687,0.11213) (4.691,0.11845) (5.0371,0.12529) (5.4087,0.13178)};
+\addlegendentry{Theorem~\ref*{thm:est}}
+\addplot[color=gray,dashed,line width=0.8pt] coordinates {(5.4087,0.46196) (100,0.46196)};
+\addlegendentry{$4\varphi_0^2$}
+\draw[dotted,gray] (axis cs:0.019543,0.0004) -- (axis cs:0.019543,1.6);
+\draw[dotted,gray] (axis cs:5.4087,0.0004) -- (axis cs:5.4087,1.6);
+\node[font=\small,gray!60!black] at (axis cs:0.0062519,0.95) {I};
+\node[font=\small,gray!60!black] at (axis cs:0.32512,0.95) {II};
+\node[font=\small,gray!60!black] at (axis cs:23.257,0.95) {III};
+\end{axis}
+\end{tikzpicture}
+\caption{The exponent $\eps^2\ln n$ of the explicit bounds against the shift radius $r$, for $\alpha=0.25$ and $\eps=0.01$. Blue: the largest of the parametric bound and Theorem~\ref{thm:lower} at all radii up to $r$. Vermillion: Theorem~\ref{thm:est} at the gap $\eps-2\gamma(\eps)$ on $r_1\le r\le r_2$, held constant left of $r_1$. Dashed grey: $4\varphi_0^2$, the leading term of the upper bound for unrestricted shifts (Proposition~\ref{prop:unrestricted}). The blue curve levels off at $1.75\varphi_0^2$ from $r\approx0.73\varphi_0/\eps$ on. Dotted lines mark $r_1=0.0195$ and $r_2=\varphi_0/(2\pi\eps)$, which bound the regimes I, II and III.}
+\label{fig:radius}
+\end{figure}
+
+\paragraph{Explicit bounds at moderate $\eps$.} At $(\alpha,r,\eps)=(0.25,1,0.1)$ Theorem~\ref{thm:lower} gives $\ln n\ge12.56$, above the parametric bound $2\ln\frac1\eps-\ln\frac94=3.79$, and Theorem~\ref{thm:est} run at the gap $\eps-2\gamma(\eps)$ gives $\ln n\le50.7$, above the leading term $4\varphi_0^2/\eps^2=46.2$ of the upper bound for unrestricted shifts, whose explicit value is $\ln n=72.3$ here. Along $\alpha=0.25$ the lower bound exceeds the parametric bound for $\eps$ up to $0.203$, $0.0718$, $0.0344$ and $0.0068$ at $r=1,5,10,50$, and the upper bound lies below $4\varphi_0^2/\eps^2$ for $\eps$ up to $0.0952$, $0.0442$, $0.0248$ and $0.00525$. At $r=1$ the ratio of the two explicit exponents is $1.163$ at $\eps=10^{-2}$, $1.0038$ at $10^{-4}$ and $1.0000$ at $10^{-12}$. Figure~\ref{fig:ratio} shows the same ratios at $r=11.4$.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.78\linewidth,height=4.6cm,xmode=log,xmin=500,xmax=1e9,ymin=0.95,ymax=1.35,
+  axis lines=left,tick align=outside,xlabel={matching degree $k$},ylabel={$\ln n\,/\,(k\ln\frac{4k}{er^2})$},
+  tick label style={font=\small},label style={font=\small},
+  legend style={at={(1.02,0.5)},anchor=west,draw=none,font=\small},legend cell align=left]
+\addplot[color={rgb,255:red,0;green,114;blue,178},line width=0.9pt,mark=*,mark size=1.1pt] coordinates {(1000,0.9716) (1778,0.9872) (3162,0.9940) (5624,0.9971) (10000,0.9986) (17784,0.9993) (31624,0.9996) (56234,0.9998) (1e+05,0.9999) (1.7783e+05,1.0000) (3.1623e+05,1.0000) (5.6234e+05,1.0000) (1e+06,1.0000) (1.7783e+06,1.0000) (3.1623e+06,1.0000) (5.6234e+06,1.0000) (1e+07,1.0000) (1.7783e+07,1.0000) (3.1623e+07,1.0000) (5.6234e+07,1.0000) (1e+08,1.0000) (1.7783e+08,1.0000) (3.1623e+08,1.0000) (5.6234e+08,1.0000)};
+\addlegendentry{Theorem~\ref*{thm:lower}}
+\addplot[color={rgb,255:red,213;green,94;blue,0},line width=0.9pt,mark=*,mark size=1.1pt] coordinates {(1000,1.3158) (1778,1.1893) (3162,1.1180) (5624,1.0756) (10000,1.0495) (17784,1.0328) (31624,1.0221) (56234,1.0151) (1e+05,1.0104) (1.7783e+05,1.0072) (3.1623e+05,1.0050) (5.6234e+05,1.0035) (1e+06,1.0025) (1.7783e+06,1.0017) (3.1623e+06,1.0012) (5.6234e+06,1.0009) (1e+07,1.0006) (1.7783e+07,1.0004) (3.1623e+07,1.0003) (5.6234e+07,1.0002) (1e+08,1.0002) (1.7783e+08,1.0001) (3.1623e+08,1.0001) (5.6234e+08,1.0001)};
+\addlegendentry{Theorem~\ref*{thm:est}}
+\addplot[color=gray,dotted,line width=0.8pt] coordinates {(500,1) (1e9,1)};
+\end{axis}
+\end{tikzpicture}
+\caption{The explicit bounds on $\ln n$ divided by $k\ln\frac{4k}{er^2}$, against the matching degree $k$, for $\alpha=0.25$ and $r=11.4$. Blue: Theorem~\ref{thm:lower}. Vermillion: Theorem~\ref{thm:est}. Both are evaluated at the value of $\eps$ for which $\kappa'=k_t+0.7$, where $k_t$ is the target degree on the logarithmic grid and $k=o'+1$ is the degree plotted; the dotted line marks the value $1$.}
+\label{fig:ratio}
+\end{figure}
+
+In Figure~\ref{fig:ratio} the ratios of the two explicit bounds to $k\ln\frac{4k}{er^2}$ move from $0.972$ and $1.316$ at $k=10^3$ to $1.000$ and $1.0001$ at $k=5.6\cdot10^{8}$. The upper ratio exceeds $1$ by about $2r/(\sqrt k\ln\frac{4k}{er^2})$, which comes from the term $2h_0\sqrt{o_0}$ behind the remainder of Corollary~\ref{cor:sharp}, and the tapered witness of Proposition~\ref{prop:taper} lowers this excess term from $2r\sqrt k$ to $\sqrt2\,r\sqrt k$.
+
+\end{document}

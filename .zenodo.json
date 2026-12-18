@@ -1,0 +1,36 @@
+{
+  "title": "Sample Complexity of Gaussian Location Estimation under Bounded Mean Shifts",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "description": "<p>When a fraction alpha &lt; 1/2 of the observations of N(mu,1) may be displaced by shifts of any size, estimating mu to accuracy eps takes exp(Theta_alpha(1/eps^2)) observations, as Kotekal and Gao (2025) showed; if every shift lies in [-r,r] for a fixed r, the cost falls to exp(Theta_alpha((r/eps) ln(1/eps))). For fixed alpha and r we obtain this exponent to two terms, with ln n*(eps) = (2 r phi_0/eps)(ln(1/eps) + ln(8 phi_0/(e r))) + O(eps^(-1/2)), where phi_0 = arcsin(alpha/(1-alpha)). We also give the order of ln n* at every radius r that may depend on eps. One polynomial gives both bounds: the extremal property of the rescaled Chebyshev polynomial inside [-1,1] yields in closed form the largest degree to which a relaxed model can match moments, and its unbiased Hermite estimate is the test statistic.</p><p>Source: https://github.com/Nyxius-Labs/gaussian-bounded-shift-contamination. Preprint, not peer reviewed.</p>",
+  "creators": [
+    {
+      "name": "Yee, Brandon",
+      "affiliation": "Boston University"
+    },
+    {
+      "name": "Crainic, Jacob",
+      "affiliation": "University of Florida"
+    }
+  ],
+  "keywords": [
+    "mean-shift contamination",
+    "location estimation",
+    "moment matching",
+    "Chebyshev polynomials",
+    "Hermite polynomials"
+  ],
+  "license": "cc-by-4.0",
+  "access_right": "open",
+  "version": "1.0.0",
+  "language": "eng",
+  "communities": [],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/Nyxius-Labs/gaussian-bounded-shift-contamination",
+      "relation": "isSupplementedBy",
+      "scheme": "url",
+      "resource_type": "software"
+    }
+  ]
+}
